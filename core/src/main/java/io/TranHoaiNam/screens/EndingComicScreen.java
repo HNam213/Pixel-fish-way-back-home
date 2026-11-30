@@ -14,32 +14,26 @@ import com.badlogic.gdx.utils.viewport.FitViewport;
 import io.TranHoaiNam.Main;
 
 /**
- * Cutscene ket thuc Map 4 - 5 khung cua tranh comic nguoi choi da chon:
- * 4 khung ben trai, 1 khung bi an ben phai. Click moi lan chi mo 1 khung.
- * Khung cu thu nho + ve vi tri ban dau; khung moi phong to + fade in.
- * Click khi khung dang chuyen dong: ket thuc chuyen dong hien tai, khong nhay frame.
+ * Màn truyện kết thúc dùng chung cho Part 2 (Map 4) và Part 3 (Map 7).
+ * Click/Space/Enter để mở từng khung; khung cũ thu nhỏ về vị trí,
+ * khung mới phóng to và hiện dần. Không kéo méo tỷ lệ ảnh.
  */
 public final class EndingComicScreen extends ScreenAdapter {
-    private static final int TOTAL = 5;
+    private final int part;
+    private final int total;
     private static final float TRANSITION = 0.60f;
     private final Main game;
     private final SpriteBatch batch = new SpriteBatch();
     private final BitmapFont font = new BitmapFont();
     private final FitViewport viewport = new FitViewport(1280f,720f);
-    private final Texture[] panels = new Texture[TOTAL];
+    private final Texture[] panels;
     private final Vector2 click = new Vector2();
     private final Texture white;
 
-    // 4 khung ben trai, khung thu 5 ben phai lon hon noi bat.
-    private final Rectangle[] slots = {
-            new Rectangle(25f,459f,535f,200f),
-            new Rectangle(25f,252f,215f,199f),
-            new Rectangle(248f,252f,312f,199f),
-            new Rectangle(25f,60f,535f,185f),
-            new Rectangle(576f,60f,676f,599f)
-    };
+    private final Rectangle[] slots;
     private final Rectangle focus = new Rectangle(172f,119f,936f,485f);
-    private final Rectangle focusFinal = new Rectangle(565f,49f,696f,620f);
+    private final Rectangle focusFinal;
+    private final String heading;
     private final Rectangle replayButton = new Rectangle(356f,8f,230f,42f);
     private final Rectangle backButton = new Rectangle(697f,8f,230f,42f);
     private final Rectangle temp = new Rectangle();
@@ -48,11 +42,41 @@ public final class EndingComicScreen extends ScreenAdapter {
     private float transitionAge = 0f;
     private boolean complete = false;
 
-    public EndingComicScreen(Main game) {
+    public EndingComicScreen(Main game) { this(game, 2); }
+
+    public EndingComicScreen(Main game, int part) {
         this.game = game;
-        for (int i = 0; i < TOTAL; i++) {
+        if (part != 2 && part != 3) throw new IllegalArgumentException("Unknown comic part: " + part);
+        this.part = part;
+        if (part == 2) {
+            // Giữ nguyên toàn bộ bố cục 5 khung của Map 4.
+            total = 5;
+            heading = "PIXEL FISH - PART 2 - THE SHADOW BENEATH";
+            slots = new Rectangle[]{
+                new Rectangle(25f,459f,535f,200f),
+                new Rectangle(25f,252f,215f,199f),
+                new Rectangle(248f,252f,312f,199f),
+                new Rectangle(25f,60f,535f,185f),
+                new Rectangle(576f,60f,676f,599f)
+            };
+            focusFinal = new Rectangle(565f,49f,696f,620f);
+        } else {
+            // Ba khung nhỏ phía trên; toàn cảnh di tích ở khung lớn phía dưới.
+            total = 4;
+            heading = "PIXEL FISH - PART 3 - ENDLESS TUNNEL";
+            slots = new Rectangle[]{
+                new Rectangle(30f,457f,420f,202f),
+                new Rectangle(459f,457f,402f,202f),
+                new Rectangle(870f,457f,380f,202f),
+                new Rectangle(40f,58f,1200f,388f)
+            };
+            focusFinal = new Rectangle(25f,52f,1230f,400f);
+        }
+        panels = new Texture[total];
+        String prefix = part == 2 ? "map4_panel_" : "map7_panel_";
+        for (int i = 0; i < total; i++) {
             panels[i] = new Texture(Gdx.files.internal(
-                    "images/cutscenes/map4_panel_" + (i+1) + ".png"));
+                    "images/cutscenes/" + prefix + (i+1) + ".png"));
             panels[i].setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
         }
         com.badlogic.gdx.graphics.Pixmap pix =
@@ -86,7 +110,7 @@ public final class EndingComicScreen extends ScreenAdapter {
                 }
             } else if (transitionAge < TRANSITION) {
                 transitionAge = TRANSITION; // click de ket thuc hieu ung dang choi
-            } else if (current < TOTAL - 1) {
+            } else if (current < total - 1) {
                 previous = current;
                 current++;
                 transitionAge = 0f;
@@ -105,7 +129,7 @@ public final class EndingComicScreen extends ScreenAdapter {
         batch.setColor(.025f,.056f,.12f,1f);
         batch.draw(white,0f,0f,1280f,720f);
         batch.setColor(Color.WHITE);
-        font.draw(batch,"PIXEL FISH   -   THE SHADOW BENEATH",23f,695f);
+        font.draw(batch,heading,23f,695f);
         float t = smoothStep(Math.min(1f,transitionAge/TRANSITION));
         // Chi cac khung da xem moi hien o vi tri cua chung.
         for (int i = 0; i < current; i++) {
@@ -114,20 +138,20 @@ public final class EndingComicScreen extends ScreenAdapter {
         }
         // Khung vua xem thu nho va truot ve dung slot (tu khung phat to).
         if (previous >= 0 && t < 1f) {
-            interpolateRect(previous == TOTAL-1 ? focusFinal : focus,
+            interpolateRect(previous == total-1 ? focusFinal : focus,
                     slots[previous],t,temp);
             drawPanel(previous,temp,1f,false);
         }
         if (!complete) {
             // Hien khung tiep theo phong to, nguoi xem tap trung vao no.
-            Rectangle target = current == TOTAL-1 ? focusFinal : focus;
+            Rectangle target = current == total-1 ? focusFinal : focus;
             interpolateRect(slots[current],target,t,temp);
             drawPanel(current,temp,.22f+.78f*t,true);
             batch.setColor(.75f,.90f,1f,1f);
-            font.draw(batch,"CLICK / SPACE  -  PANEL " + (current+1) + " / " + TOTAL,
+            font.draw(batch,"CLICK / SPACE  -  PANEL " + (current+1) + " / " + total,
                     20f,26f);
         } else {
-            drawPanel(TOTAL-1,focusFinal,1f,true);
+            drawPanel(total-1,focusFinal,1f,true);
             fill(replayButton,0.08f,0.42f,0.54f,0.98f);
             fill(backButton,0.08f,0.52f,0.30f,0.98f);
             batch.setColor(Color.WHITE);

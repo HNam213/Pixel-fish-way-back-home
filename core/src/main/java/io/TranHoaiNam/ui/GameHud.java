@@ -46,7 +46,7 @@ public class GameHud {
     private String stageName="WAY BACK HOME", timerText;
     private boolean timerUrgent;
     public void setLevel(int level, TextureRegion icon) {
-        String[] names={"SHALLOW REEF","TROPICAL LAGOON","FISHING VILLAGE","MIDNIGHT COAST","CORAL PARADISE","TWILIGHT REEF"};
+        String[] names={"SHALLOW REEF","TROPICAL LAGOON","FISHING VILLAGE","MIDNIGHT COAST","CORAL PARADISE","TWILIGHT REEF","ENDLESS TUNNEL"};
         stageName="MAP "+level+" / "+(level>=1 && level<=names.length ? names[level-1] : "OCEAN");
         lifeIcon=icon;
     }

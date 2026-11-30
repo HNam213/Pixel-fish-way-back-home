@@ -14,11 +14,13 @@ import io.TranHoaiNam.screens.MenuScreen;
 import io.TranHoaiNam.screens.SettingsScreen;
 import io.TranHoaiNam.screens.Level3FishingScreen;
 import io.TranHoaiNam.screens.EndingComicScreen;
+import io.TranHoaiNam.screens.Level7TunnelScreen;
 import io.TranHoaiNam.levels.Level4;
 import io.TranHoaiNam.levels.Level5;
 import io.TranHoaiNam.levels.map6.Level6;
 import io.TranHoaiNam.levels.Level1;
 import io.TranHoaiNam.levels.Level2;
+import io.TranHoaiNam.levels.Level7;
 
 import static io.TranHoaiNam.config.GameConfig.*;
 
@@ -33,6 +35,7 @@ public class Main extends Game {
     private Music level4Music;
     private Music level5Music;
     private Music level6Music;
+    private Music level7Music;
     private int musicScene = -1;
     private Sound menuBubbleSound;
     private Sound eatSound;
@@ -71,6 +74,7 @@ public class Main extends Game {
         level4Music = loadMusic("audio/level4_theme.ogg");
         level5Music = loadMusic("audio/level5_theme.ogg");
         level6Music = loadMusic("audio/map6/twilight_theme.ogg");
+        level7Music = loadMusic("audio/map6/twilight_theme.ogg");
         menuBubbleSound = loadSound("audio/menu_bubble_click.wav");
         comboSound = loadSound("audio/combo_x2.wav");
         hookWarningSound = loadSound("audio/hook_warning.wav");
@@ -174,13 +178,13 @@ public class Main extends Game {
     }
 
     public boolean isUnlocked(int level) {
-        if (level == 3 || level == 4 || level == 5 || level == 6) return true; // mo tam map 3/4 cho test
+        if (level == 3 || level == 4 || level == 5 || level == 6 || level == 7) return true; // mo tam cac map test
         return level >= 1 && level <= Math.min(MAX_LEVELS, highestCleared() + 1);
     }
 
     /** Man 1/2/4 gameplay chung; man 3 la mini game cau ca. */
     public boolean startLevel(int level) {
-        if (!isUnlocked(level) || level < 1 || level > 6) return false;
+        if (!isUnlocked(level) || level < 1 || level > 7) return false;
         selectMusicScene(level);
         windowSize(WINDOW_WIDTH, WINDOW_HEIGHT);
         if (level == 1) switchTo(new GameScreen(this, new Level1()));
@@ -188,14 +192,21 @@ public class Main extends Game {
         else if (level == 3) switchTo(new Level3FishingScreen(this));
         else if (level == 4) switchTo(new GameScreen(this, new Level4()));
         else if (level == 5) switchTo(new GameScreen(this, new Level5()));
-        else switchTo(new GameScreen(this, new Level6()));
+        else if (level == 6) switchTo(new GameScreen(this, new Level6()));
+        else switchTo(new Level7TunnelScreen(this));
         return true;
     }
 
-    /** Hien sau khi thang map 4, 2 trang comic chia nhieu khung. */
+    /** Giữ lời gọi cũ của Map 4: truyện này nay là Part 2. */
     public void openEndingComic() {
+        openEndingComic(2);
+    }
+
+    /** Part 1 chưa có nội dung; Part 2 = Map 4, Part 3 = Map 7. */
+    public void openEndingComic(int part) {
+        if (part != 2 && part != 3) return;
         Gdx.input.setCursorCatched(false);
-        switchTo(new EndingComicScreen(this));
+        switchTo(new EndingComicScreen(this, part));
     }
 
     /** Goi MOT LAN khi thang man; ghi luu tru ben vung. */
@@ -246,6 +257,7 @@ public class Main extends Game {
             case 4: return level4Music != null ? level4Music : oceanMusic;
             case 5: return level5Music != null ? level5Music : oceanMusic;
             case 6: return level6Music != null ? level6Music : oceanMusic;
+            case 7: return level7Music != null ? level7Music : oceanMusic;
             default: return menuMusic != null ? menuMusic : oceanMusic;
         }
     }
@@ -253,7 +265,7 @@ public class Main extends Game {
     /** Nhac nen khac nhau cho menu, map1, map2, map3, map4. */
     private void updateAudio() {
         Music selected = chooseMusic();
-        Music[] all = {oceanMusic, menuMusic, level1Music, level2Music, level3Music, level4Music, level5Music, level6Music};
+        Music[] all = {oceanMusic, menuMusic, level1Music, level2Music, level3Music, level4Music, level5Music, level6Music, level7Music};
         for (Music m:all) if (m!=null && m!=selected && m.isPlaying()) m.stop();
         if (selected==null) return;
         float volume = masterSoundEnabled() && musicEnabled()
@@ -316,6 +328,7 @@ public class Main extends Game {
         if (level4Music != null) level4Music.dispose();
         if (level5Music != null) level5Music.dispose();
         if (level6Music != null) level6Music.dispose();
+        if (level7Music != null) level7Music.dispose();
         if (menuBubbleSound != null) menuBubbleSound.dispose();
         if (eatSound != null) eatSound.dispose();
         if (comboSound != null) comboSound.dispose();

@@ -1,50 +1,35 @@
-# Pixel Fish: Way Back Home
+# GrowthFish
 
-A 2D pixel-art fish adventure built with Java, libGDX and LWJGL3. Inspired by fish-growth arcade games, the player explores underwater environments, eats smaller fish, grows and avoids hazards.
+A [libGDX](https://libgdx.com/) project generated with [gdx-liftoff](https://github.com/libgdx/gdx-liftoff).
 
-## Current development status
+This project was generated with a template including simple application launchers and a main class extending `Game` that sets the first screen.
 
-Six playable levels are implemented; the level selection screen is designed for 20 levels. Maps 7–20 are not implemented yet. Maps 3–6 are temporarily unlocked for testing in the current source code.
+## Platforms
 
-- Maps 1–2: fish growth, scoring, schooling fish, surface interactions and bubbles.
-- Map 3: fishing minigame with a rare fish.
-- Map 4: nighttime reef and a comic cutscene.
-- Map 5: Coral Paradise, reef hazards and firefish player sprites.
-- Map 6: Twilight Reef, jellyfish, ambush coral, whirlpools and rare seahorse.
-- Main menu, settings, level selection, sound/music and saved progress.
+- `core`: Main module with the application logic shared by all platforms.
+- `lwjgl3`: Primary desktop platform using LWJGL3; was called 'desktop' in older docs.
 
-## Technology
+## Gradle
 
-Java · libGDX · LWJGL3 · Gradle Wrapper
+This project uses [Gradle](https://gradle.org/) to manage dependencies.
+The Gradle wrapper was included, so you can run Gradle tasks using `gradlew.bat` or `./gradlew` commands.
+Useful Gradle tasks and flags:
 
-## Run locally
+- `--continue`: when using this flag, errors will not stop the tasks from running.
+- `--daemon`: thanks to this flag, Gradle daemon will be used to run chosen tasks.
+- `--offline`: when using this flag, cached dependency archives will be used.
+- `--refresh-dependencies`: this flag forces validation of all dependencies. Useful for snapshot versions.
+- `build`: builds sources and archives of every project.
+- `cleanEclipse`: removes Eclipse project data.
+- `cleanIdea`: removes IntelliJ project data.
+- `clean`: removes `build` folders, which store compiled classes and built archives.
+- `eclipse`: generates Eclipse project data.
+- `idea`: generates IntelliJ project data.
+- `lwjgl3:jar`: builds application's runnable jar, which can be found at `lwjgl3/build/libs`.
+- `lwjgl3:run`: starts the application.
+- `test`: runs unit tests (if any).
 
-Install JDK 21 (the included Gradle daemon configuration targets Java 21). From the directory containing `gradlew.bat`:
+Note that most tasks that are not specific to a single project can be run with `name:` prefix, where the `name` should be replaced with the ID of a specific project.
+For example, `core:clean` removes `build` folder only from the `core` project.
 
-**Windows (PowerShell):**
-
-```powershell
 .\gradlew.bat lwjgl3:run
-```
-
-**Linux/macOS:**
-
-```bash
-chmod +x gradlew
-./gradlew lwjgl3:run
-```
-
-Internet access is needed on the first build if Gradle and dependencies are not already cached. Build outputs and the generated asset manifest are intentionally excluded from version control.
-
-## Project layout
-
-```text
-assets/     Runtime images, sprite sheets, music and sound effects
-core/       Game logic, screens, levels, entities and managers
-lwjgl3/     Desktop launcher and packaging configuration
-gradle/     Gradle Wrapper and toolchain configuration
-```
-
-## Asset permissions
-
-No license or third-party asset attribution list was supplied with this archive. Confirm the redistribution rights for art, music and sound effects before making the repository public.

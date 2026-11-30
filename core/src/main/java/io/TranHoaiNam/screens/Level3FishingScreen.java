@@ -352,7 +352,7 @@ public final class Level3FishingScreen extends ScreenAdapter {
         camera().update(); resetVirtualMouse();setCursorVisible(false);
     }
     private void setState(State next) {
-        if(state!=State.WON && next==State.WON)game.completeLevel(LEVEL);
+        if(state!=State.WON && next==State.WON)game.completeLevel(LEVEL, scoring.getTotal());
         state=next; setCursorVisible(next!=State.PLAYING);
     }
     private void updateComboWindow() {

@@ -139,7 +139,7 @@ public final class Level7TunnelScreen extends ScreenAdapter {
     private OrthographicCamera camera() { return (OrthographicCamera) worldViewport.getCamera(); }
 
     private void setState(State next) {
-        if (next == State.WON && state != State.WON) game.completeLevel(7);
+        if (next == State.WON && state != State.WON) game.completeLevel(7, scoring.getTotal());
         state = next;
         setCursorVisible(next != State.PLAYING);
     }

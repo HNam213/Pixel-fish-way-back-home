@@ -12,117 +12,108 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.viewport.FitViewport;
 import io.TranHoaiNam.Main;
 
-/** Menu chinh: bon la tao duoc ve RIENG, co hieu ung dua nhe duoi nuoc. */
+/** Menu gọn, tái sử dụng bộ tài nguyên pixel art và hiệu ứng cá hiện có. */
 public class MenuScreen extends ScreenAdapter {
     private final Main game;
-    private final MenuArt art = new MenuArt("menu.png");
-    private final MenuFishSchools fishes = new MenuFishSchools();
-    private final SpriteBatch batch = new SpriteBatch();
-    private final BitmapFont font = new BitmapFont();
-    private final BitmapFont titleFont = new BitmapFont();
-    private final BitmapFont subFont = new BitmapFont();
-    private final FitViewport viewport = new FitViewport(1280, 720);
-    private final Vector2 mouse = new Vector2();
-    private final Rectangle[] buttons = {
-            new Rectangle(255f, 440f, 365f, 88f), // New Game: tren trai
-            new Rectangle(625f, 332f, 365f, 88f), // Continue: giua phai
-            new Rectangle(278f, 222f, 365f, 88f), // Settings: giua trai
-            new Rectangle(602f, 112f, 365f, 88f)  // Exit: duoi phai
-    };
-    private final String[] texts = {"NEW GAME", "CONTINUE", "SETTINGS", "EXIT"};
+    private final MenuArt art=new MenuArt("menu.png");
+    private final MenuFishSchools fishes=new MenuFishSchools();
+    private final SpriteBatch batch=new SpriteBatch();
+    private final BitmapFont font=new BitmapFont(), title=new BitmapFont(), small=new BitmapFont();
+    private final FitViewport viewport=new FitViewport(1280,720);
+    private final Vector2 mouse=new Vector2();
+    private final String[] labels={"NEW GAME","CONTINUE","HIGH SCORES","OPTIONS","EXIT"};
+    private final Rectangle[] buttons=new Rectangle[labels.length];
+    private final Rectangle credits=new Rectangle(48,35,155,48), user=new Rectangle(985,35,247,48);
+    private final Rectangle yes=new Rectangle(408,224,195,56), no=new Rectangle(677,224,195,56);
+    private final Rectangle close=new Rectangle(540,102,200,46);
+    private enum Dialog { NONE, NEW_GAME, SCORES, CREDITS }
+    private Dialog dialog=Dialog.NONE;
     private float time;
-    private boolean showNewGameConfirm;
-    private final Rectangle confirmYes = new Rectangle(385f, 241f, 214f, 64f);
-    private final Rectangle confirmNo = new Rectangle(678f, 241f, 214f, 64f);
 
-    public MenuScreen(Main game) {
-        this.game = game;
-        font.getData().setScale(2.3f);
-        titleFont.getData().setScale(4.2f);
-        subFont.getData().setScale(1.8f);
-        resize(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
+    public MenuScreen(Main game){
+        this.game=game;
+        font.getData().setScale(2.05f);title.getData().setScale(4.1f);small.getData().setScale(1.45f);
+        for(int i=0;i<buttons.length;i++)buttons[i]=new Rectangle(450,468-i*88,380,74);
+        resize(Gdx.graphics.getWidth(),Gdx.graphics.getHeight());
     }
-
-    @Override public void show() { Gdx.input.setCursorCatched(false); }
-
-    @Override
-    public void render(float delta) {
-        time += Math.min(delta, 0.05f);
-        fishes.update(delta); // Ca boi tu do ngay tu menu chinh, khong phai vao Settings.
-        mouse.set(Gdx.input.getX(), Gdx.input.getY());
-        viewport.unproject(mouse);
-        if (Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) {
-            if (showNewGameConfirm) {
-                if (confirmYes.contains(mouse)) {
-                    showNewGameConfirm = false;
-                    game.newGame();
-                    return;
-                }
-                if (confirmNo.contains(mouse)) showNewGameConfirm = false;
-            } else {
-                for (int i = 0; i < buttons.length; i++) {
-                    if (!buttons[i].contains(mouse)) continue;
-                    switch (i) {
-                        case 0:
-                            game.playMenuBubbleSound();
-                            if (game.hasSave()) showNewGameConfirm = true;
-                            else { game.newGame(); return; }
-                            break;
-                        case 1:
-                            if (game.hasSave()) {
-                                game.playMenuBubbleSound();
-                                game.continueGame();
-                                return;
-                            }
-                            break;
-                        case 2: game.openSettings(); return;
-                        case 3: Gdx.app.exit(); return;
+    @Override public void show(){Gdx.input.setCursorCatched(false);}
+    private boolean hit(Rectangle r){return r.contains(mouse);}
+    @Override public void render(float delta){
+        time+=Math.min(delta,.05f);fishes.update(delta);
+        mouse.set(Gdx.input.getX(),Gdx.input.getY());viewport.unproject(mouse);
+        boolean click=Gdx.input.isButtonJustPressed(Input.Buttons.LEFT);
+        boolean esc=Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE);
+        if(dialog==Dialog.NEW_GAME){
+            if(click&&hit(yes)){game.playMenuBubbleSound();game.newGame();return;}
+            if(esc||(click&&hit(no)))dialog=Dialog.NONE;
+        }else if(dialog!=Dialog.NONE){
+            if(esc||(click&&hit(close)))dialog=Dialog.NONE;
+        }else{
+            if(esc){Gdx.app.exit();return;}
+            if(click){
+                if(hit(user)){game.playMenuBubbleSound();game.openProfiles();return;}
+                if(hit(credits))dialog=Dialog.CREDITS;
+                else for(int i=0;i<buttons.length;i++){
+                    if(!hit(buttons[i]))continue;
+                    if(i==1&&!game.hasSave())break;
+                    game.playMenuBubbleSound();
+                    switch(i){
+                        case 0: if(game.hasSave())dialog=Dialog.NEW_GAME;else{game.newGame();return;}break;
+                        case 1: game.continueGame();return;
+                        case 2: dialog=Dialog.SCORES;break;
+                        case 3: game.openSettings();return;
+                        case 4: Gdx.app.exit();return;
                         default: break;
-                    }
-                    break;
+                    }break;
                 }
             }
         }
-        if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
-            if (showNewGameConfirm) showNewGameConfirm = false;
-            else Gdx.app.exit();
-        }
-
-        Gdx.gl.glClearColor(0, 0.08f, 0.16f, 1);
-        Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
-        viewport.apply();
-        batch.setProjectionMatrix(viewport.getCamera().combined);
-        batch.begin();
-        art.background(batch);
-        fishes.draw(batch);
-        art.centered(batch, titleFont, "PIXEL FISH", 640, 637);
-        art.centered(batch, subFont, "WAY BACK HOME", 640, 570);
-        for (int i = 0; i < buttons.length; i++) {
-            art.leafButton(batch, font, buttons[i], texts[i], i != 1 || game.hasSave(),
-                    buttons[i].contains(mouse) && !showNewGameConfirm, time, i);
-        }
-        if (!game.hasSave()) {
-            subFont.setColor(.76f,.85f,.89f,.86f);
-            subFont.draw(batch,"NO SAVED PROGRESS",708f,310f);
-            subFont.setColor(Color.WHITE);
-        }
-        if (showNewGameConfirm) {
-            art.rect(batch,0f,0f,1280f,720f,new Color(.002f,.01f,.022f,.78f));
-            art.rect(batch,290f,207f,700f,322f,new Color(.02f,.16f,.22f,.97f));
-            art.rect(batch,299f,216f,682f,304f,new Color(.035f,.23f,.29f,.94f));
-            art.centered(batch,font,"NEW GAME?",640f,467f);
-            art.centered(batch,subFont,"Your current save progress will be reset.",640f,407f);
-            art.centered(batch,subFont,"Cleared levels: " + game.highestCleared(),640f,367f);
-            art.centered(batch,subFont,"Start again from Level 1?",640f,333f);
-            art.button(batch,subFont,confirmYes,"CONFIRM",true,confirmYes.contains(mouse));
-            art.button(batch,subFont,confirmNo,"CANCEL",true,confirmNo.contains(mouse));
-        }
+        Gdx.gl.glClearColor(0,.08f,.16f,1);Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
+        viewport.apply();batch.setProjectionMatrix(viewport.getCamera().combined);batch.begin();
+        art.background(batch);fishes.draw(batch);
+        art.centered(batch,title,"PIXEL FISH",640,661);
+        art.centered(batch,font,"WAY BACK HOME",640,593);
+        for(int i=0;i<buttons.length;i++)art.leafButton(batch,font,buttons[i],labels[i],i!=1||game.hasSave(),dialog==Dialog.NONE&&hit(buttons[i]),time,i);
+        art.button(batch,small,credits,"CREDITS",true,dialog==Dialog.NONE&&hit(credits));
+        art.button(batch,small,user,"SWITCH USER",true,dialog==Dialog.NONE&&hit(user));
+        small.draw(batch,"PLAYER: "+game.activePlayerName(),985,110);
+        if(dialog!=Dialog.NONE)drawDialog();
         batch.end();
     }
-
-    @Override public void resize(int w, int h) { viewport.update(w, h, true); }
-    @Override public void dispose() {
-        fishes.dispose(); art.dispose(); batch.dispose();
-        font.dispose(); titleFont.dispose(); subFont.dispose();
+    private void panel(float x,float y,float w,float h){
+        art.rect(batch,0,0,1280,720,new Color(.01f,.04f,.07f,.82f));
+        art.rect(batch,x-5,y-5,w+10,h+10,new Color(.62f,.45f,.23f,1));
+        art.rect(batch,x,y,w,h,new Color(.035f,.17f,.23f,.99f));
     }
+    private void drawDialog(){
+        if(dialog==Dialog.NEW_GAME){
+            panel(325,190,630,330);
+            art.centered(batch,font,"NEW GAME?",640,475);
+            art.centered(batch,small,"Only the selected user's progress will reset.",640,416);
+            art.centered(batch,small,"Personal best scores are kept.",640,378);
+            art.centered(batch,small,"Start again from Level 1?",640,340);
+            art.button(batch,small,yes,"CONFIRM",true,hit(yes));
+            art.button(batch,small,no,"CANCEL",true,hit(no));
+        }else{
+            panel(330,80,620,560);
+            art.centered(batch,font,dialog==Dialog.SCORES?"HIGH SCORES":"CREDITS",640,606);
+            if(dialog==Dialog.SCORES){
+                art.centered(batch,small,game.activePlayerName()+" - PERSONAL BEST",640,557);
+                int total=0;
+                for(int i=1;i<=7;i++){
+                    int score=game.bestScore(i);total+=score;
+                    small.draw(batch,"MAP "+i,435,514-(i-1)*43);
+                    small.draw(batch,score==0?"--":Integer.toString(score),755,514-(i-1)*43);
+                }
+                art.centered(batch,font,"TOTAL: "+total,640,191);
+            }else{
+                art.centered(batch,font,"WAY BACK HOME",640,487);
+                art.centered(batch,small,"A Java / LibGDX underwater adventure",640,421);
+                art.centered(batch,small,"Created by the Way Back Home project",640,360);
+            }
+            art.button(batch,small,close,"BACK",true,hit(close));
+        }
+    }
+    @Override public void resize(int w,int h){viewport.update(w,h,true);}
+    @Override public void dispose(){fishes.dispose();art.dispose();batch.dispose();font.dispose();title.dispose();small.dispose();}
 }

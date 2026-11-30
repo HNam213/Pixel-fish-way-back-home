@@ -11,6 +11,8 @@ import com.badlogic.gdx.math.MathUtils;
 import io.TranHoaiNam.screens.GameScreen;
 import io.TranHoaiNam.screens.LevelSelectScreen;
 import io.TranHoaiNam.screens.MenuScreen;
+import io.TranHoaiNam.screens.ProfileScreen;
+import io.TranHoaiNam.managers.ProfileManager;
 import io.TranHoaiNam.screens.SettingsScreen;
 import io.TranHoaiNam.screens.Level3FishingScreen;
 import io.TranHoaiNam.screens.EndingComicScreen;
@@ -27,6 +29,7 @@ import static io.TranHoaiNam.config.GameConfig.*;
 /** Dieu huong menu / map / settings / gameplay va luu tien do 20 man. */
 public class Main extends Game {
     private Preferences save;
+    private ProfileManager profiles;
     private Music oceanMusic;
     private Music level3Music;
     private Music menuMusic;
@@ -51,6 +54,8 @@ public class Main extends Game {
 
     @Override
     public void create() {
+        profiles = new ProfileManager();
+        // Chỉ đọc cấu hình cũ trong lúc chưa chọn hồ sơ.
         save = Gdx.app.getPreferences("PixelFishProgressV1");
         // Am thanh goc don gian, nen nhac nen va hieu ung an ca thay doi theo am luong.
         try {
@@ -86,7 +91,7 @@ public class Main extends Game {
         reefSuction=loadSound("audio/reef_suction.wav");
         reefStun=loadSound("audio/reef_stun.wav");
         reefHit=loadSound("audio/reef_hit.wav");
-        openMenu();
+        openProfiles();
     }
 
     private Music loadMusic(String path) {
@@ -128,7 +133,40 @@ public class Main extends Game {
         if (old != null) old.dispose();
     }
 
+    public ProfileManager profiles() { return profiles; }
+
+    public void openProfiles() {
+        selectMusicScene(0);
+        Gdx.input.setCursorCatched(false);
+        windowSize(WINDOW_WIDTH, (int) VIEW_HEIGHT);
+        switchTo(new ProfileScreen(this));
+    }
+
+    // Đổi kho lưu trước khi mở menu; mọi màn chơi vẫn dùng API Main cũ.
+    public void chooseProfile(String id) {
+        profiles.select(id);
+        save = profiles.data(id);
+        updateAudio();
+        openMenu();
+    }
+
+    public String activePlayerName() {
+        String id = profiles.active();
+        return id.isEmpty() ? "Player" : profiles.name(id);
+    }
+
+    public int bestScore(int level) {
+        return save.getInteger("best_" + level, 0);
+    }
+
+    public void completeLevel(int level, int score) {
+        if (level >= 1 && level <= MAX_LEVELS && score > bestScore(level))
+            save.putInteger("best_" + level, score).flush();
+        completeLevel(level);
+    }
+
     public void openMenu() {
+        if (profiles.active().isEmpty()) { openProfiles(); return; }
         selectMusicScene(0);
         Gdx.input.setCursorCatched(false);
         windowSize(WINDOW_WIDTH, (int) VIEW_HEIGHT);

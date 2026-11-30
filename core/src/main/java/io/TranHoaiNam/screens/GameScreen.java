@@ -185,7 +185,7 @@ public class GameScreen extends ScreenAdapter {
     }
 
     private void setState(State next) {
-        if (next == State.WON && state != State.WON) game.completeLevel(level);
+        if (next == State.WON && state != State.WON) game.completeLevel(level, scoring.getTotal());
         state = next;
         if (reef!=null && next!=State.PLAYING) reef.cancelSuction();
         if (twilight!=null && next!=State.PLAYING) twilight.cancelSuction();

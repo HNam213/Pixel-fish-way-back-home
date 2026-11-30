@@ -25,6 +25,7 @@ public final class ProfileScreen extends ScreenAdapter {
     private final Main game;
     private final ProfileManager profiles;
     private final MenuArt art = new MenuArt("menu.png");
+    private final ProfileConceptArt concept = ProfileConceptArt.load();
     private final MenuFishSchools schools = new MenuFishSchools();
     private final GameAssets assets = new GameAssets();
     private final SpriteBatch batch = new SpriteBatch();
@@ -62,19 +63,22 @@ public final class ProfileScreen extends ScreenAdapter {
         title.getData().setScale(3f);
         font.getData().setScale(1.75f);
         small.getData().setScale(1.25f);
-        // Chọn cá theo vùng hiện tại. Tất cả dùng sheet đã có trong project.
-        avatars=(Animation<TextureRegion>[])new Animation<?>[5];
-        String[] paths={
-            "images/chapter1/fish/coastal_chromis/Swim.png",
-            "images/chapter1/fish/sergeant_major/Swim.png",
-            "images/fish_species/clownfish/Swim.png",
-            "images/map6/fish/anthias/Swim.png",
-            "images/map6/fish/royal_gramma/Swim.png"};
-        for(int i=0;i<paths.length;i++) {
-            try { avatars[i]=assets.gridAnimation(paths[i],6,4,.085f); }
-            catch(RuntimeException ex) {
-                avatars[i]=assets.gridAnimation("images/player_firefish/Idle/Idle_sheet.png",24,1,.085f);
-            }
+        // Chỉ dùng đúng nhân vật chính của từng chương, không dùng cá địch làm avatar.
+        avatars=(Animation<TextureRegion>[])new Animation<?>[2];
+        avatars[0]=assets.gridAnimation("images/player/Idle/Idle_sheet.png",
+                io.TranHoaiNam.config.GameConfig.PLAYER_SHEET_COLUMNS,
+                io.TranHoaiNam.config.GameConfig.PLAYER_SHEET_ROWS,.085f);
+        avatars[1]=assets.gridAnimation("images/player_firefish/Idle/Idle_sheet.png",24,1,.085f);
+        if(concept!=null){
+            back.set(ProfileConceptArt.rect(300,718,275,80));
+            select.set(ProfileConceptArt.rect(626,702,390,105));
+            create.set(ProfileConceptArt.rect(1075,718,275,80));
+            rename.set(ProfileConceptArt.rect(448,844,180,48));
+            delete.set(ProfileConceptArt.rect(1020,844,180,48));
+            prev.set(ProfileConceptArt.rect(280,844,145,48));
+            next.set(ProfileConceptArt.rect(1223,844,145,48));
+            yes.set(ProfileConceptArt.rect(625,614,400,115));
+            no.set(ProfileConceptArt.rect(710,794,228,54));
         }
         List<String> ids=profiles.ids();
         selected=profiles.active();
@@ -114,7 +118,7 @@ public final class ProfileScreen extends ScreenAdapter {
             game.playMenuBubbleSound();closeDialog();
         } catch(IllegalArgumentException ex){error=ex.getMessage();}
     }
-    private Rectangle row(int i){return new Rectangle(310,459-i*99,660,86);}
+    private Rectangle row(int i){return concept!=null?ProfileConceptArt.rect(349+i*338,332,300,333):new Rectangle(310,459-i*99,660,86);}
     private boolean hit(Rectangle r){return r.contains(mouse);}
     @Override public void render(float delta) {
         time+=Math.min(delta,.05f);schools.update(delta);
@@ -143,14 +147,21 @@ public final class ProfileScreen extends ScreenAdapter {
                 else if(hit(delete)&&ids.contains(selected))edit(Mode.DELETE,selected);
                 else if(hit(prev)&&page>0)page--;
                 else if(hit(next)&&(page+1)*PAGE_SIZE<ids.size())page++;
-                else for(int i=0;i<PAGE_SIZE&&page*PAGE_SIZE+i<ids.size();i++)
-                    if(hit(row(i))){selected=ids.get(page*PAGE_SIZE+i);game.playMenuBubbleSound();break;}
+                else for(int i=0;i<PAGE_SIZE;i++)
+                    if(hit(row(i))){
+                        int index=page*PAGE_SIZE+i;
+                        if(index<ids.size()){selected=ids.get(index);game.playMenuBubbleSound();}
+                        else if(concept!=null)edit(Mode.CREATE,"");
+                        break;
+                    }
             }
         }
         ids=profiles.ids();
         Gdx.gl.glClearColor(0,.08f,.16f,1);Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
         viewport.apply();batch.setProjectionMatrix(viewport.getCamera().combined);batch.begin();
         art.background(batch);schools.draw(batch);
+        if(concept!=null){ drawConcept(ids);batch.end();return; }
+        if(mode==Mode.CREATE){ drawDialog(ids.isEmpty());batch.end();return; }
         art.centered(batch,title,"WAY BACK HOME",640,680);
         panel(190,68,900,548);
         art.centered(batch,title,"CHOOSE USER",640,594);
@@ -177,13 +188,63 @@ public final class ProfileScreen extends ScreenAdapter {
     }
     private void drawAvatar(String id,float x,float y,int i) {
         int level=profiles.cleared(id)+1;
-        int area=level<=3?0:level==4?1:level==5?2:level==6?3:4;
+        int area=level<=4?0:1;
         TextureRegion f=avatars[area].getKeyFrame(time+i*.24f,true);
-        float scale=Math.min(125f/f.getRegionWidth(),70f/f.getRegionHeight());
+        float scale=Math.min((concept!=null?175f:125f)/f.getRegionWidth(),(concept!=null?105f:70f)/f.getRegionHeight());
         float w=f.getRegionWidth()*scale,h=f.getRegionHeight()*scale;
         // Đồng hồ độc lập với chuột: cá vẫn bơi nhẹ ngay cả khi đứng yên.
         batch.draw(f,x-w/2+MathUtils.sin(time*1.4f+i)*6,y-h/2+MathUtils.sin(time*2+i)*3,w,h);
     }
+    /** Bố cục theo đúng hai ảnh mẫu; tên, số liệu và sprite đều vẽ động. */
+    private void drawConcept(List<String> ids){
+        concept.logo.draw(batch);
+        if(mode!=Mode.LIST){
+            boolean original=mode==Mode.CREATE;
+            (original?concept.namePanel:concept.editPanel).draw(batch);
+            if(!original) concept.center(batch,title,mode==Mode.RENAME?"RENAME USER":"DELETE USER?",824,393,500,new Color(1f,.87f,.57f,1));
+            String value=mode==Mode.DELETE?profiles.name(editing):input.toString()+((int)(time*2)%2==0?"|":"");
+            if(value.isEmpty())value="Type your name";
+            concept.center(batch,font,value,824,514,480,Color.WHITE);
+            if(hit(yes))concept.highlight(batch,yes);
+            if(!original)concept.center(batch,font,mode==Mode.DELETE?"DELETE":"CONFIRM",824,674,285,new Color(.25f,.12f,.035f,1));
+            if(!error.isEmpty())concept.center(batch,small,error,824,590,680,new Color(1f,.75f,.5f,1));
+            else if(mode==Mode.DELETE)concept.center(batch,small,"Only this user's progress will be removed.",824,590,650,Color.WHITE);
+            concept.smallButton(batch,small,no,ids.isEmpty()?"EXIT":"BACK",hit(no),true);
+            return;
+        }
+        concept.choosePanel.draw(batch);
+        for(int i=0;i<PAGE_SIZE;i++){
+            int index=page*PAGE_SIZE+i;
+            Rectangle r=row(i);
+            if(index>=ids.size()){
+                concept.empty.draw(batch,r);
+                if(hit(r))concept.highlight(batch,r);
+                continue;
+            }
+            String id=ids.get(index);
+            boolean chosen=id.equals(selected);
+            (chosen?concept.gold:concept.blue).draw(batch,r);
+            drawAvatar(id,r.x+r.width*.5f,r.y+r.height*.73f,i);
+            float cx=r.x+r.width*.5f;
+            concept.centerWorld(batch,font,profiles.name(id),cx,r.y+r.height*.43f,r.width*.78f,new Color(.14f,.085f,.045f,1));
+            concept.centerWorld(batch,small,"Map: "+Math.min(20,profiles.cleared(id)+1)+" / 20",cx,r.y+r.height*.29f,r.width*.79f,Color.WHITE);
+            concept.centerWorld(batch,small,"Best: "+profiles.totalBest(id),cx,r.y+r.height*.15f,r.width*.82f,Color.WHITE);
+            if(hit(r)&&!chosen)concept.highlight(batch,r);
+        }
+        if(hit(back))concept.highlight(batch,back);
+        if(hit(create))concept.highlight(batch,create);
+        if(hit(select)&&ids.contains(selected))concept.highlight(batch,select);
+        if(!ids.contains(selected))concept.dim(batch,select);
+        concept.smallButton(batch,small,rename,"RENAME",hit(rename),ids.contains(selected));
+        concept.smallButton(batch,small,delete,"DELETE",hit(delete),ids.contains(selected));
+        int pages=Math.max(1,(ids.size()+PAGE_SIZE-1)/PAGE_SIZE);
+        concept.center(batch,small,(page+1)+" / "+pages,824,868,180,Color.WHITE);
+        if(pages>1){
+            concept.smallButton(batch,small,prev,"PREV",hit(prev),page>0);
+            concept.smallButton(batch,small,next,"NEXT",hit(next),page+1<pages);
+        }
+    }
+
     private void panel(float x,float y,float w,float h) {
         art.rect(batch,x-8,y-10,w+16,h+16,new Color(.015f,.06f,.09f,.94f));
         art.rect(batch,x-3,y-3,w+6,h+6,new Color(.68f,.46f,.23f,1));
@@ -214,6 +275,7 @@ public final class ProfileScreen extends ScreenAdapter {
     }
     @Override public void resize(int w,int h){viewport.update(w,h,true);}
     @Override public void dispose(){
+        if(concept!=null)concept.dispose();
         schools.dispose();assets.dispose();art.dispose();batch.dispose();title.dispose();font.dispose();small.dispose();
     }
 }

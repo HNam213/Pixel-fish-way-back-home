@@ -1,0 +1,58 @@
+WAY BACK HOME — UI & GAMEPLAY OVERHAUL
+Đợt cập nhật: 02/12/2026
+
+CÁCH CHÉP ĐÈ
+
+1. Đóng game nếu game đang chạy.
+2. Giải nén ZIP. Bên trong có thư mục Game.
+3. Chép toàn bộ NỘI DUNG trong thư mục Game vừa giải nén vào thư mục dự án Game
+   hiện tại của bạn. Chọn thay thế các tệp trùng tên.
+4. Mở terminal tại thư mục chứa gradlew.bat và chạy:
+
+   .\gradlew.bat clean lwjgl3:run
+
+   Có thể mở lại dự án trong IDE và chạy launcher cũ như trước.
+
+ZIP gồm mã nguồn, toàn bộ tài nguyên game và các tệp Gradle cần thiết.
+Thư mục .git, .gradle và build không nằm trong bản ZIP bàn giao.
+Không cần sửa hoặc dán thêm từng đoạn Java.
+
+NHỮNG GÌ ĐÃ THÊM
+
+- Gamebar mới: Score, Growth, Skill, Lives; giữ điểm bay, combo, đồng hồ và cá
+  đại diện theo map. DASH và SUCTION vẫn dùng cách điều khiển cũ.
+- Hai nút STATISTICS và ACHIEVEMENTS ở bên phải menu chính.
+- Statistics theo từng hồ sơ: tổng thời gian chơi thực, điểm ghi nhận, con mồi,
+  khám phá, combo, lượt thắng/thua/bỏ dở và kỷ lục của từng Map 1–7.
+- 12 thành tựu, 12 huy hiệu pixel riêng, thanh tiến độ và thông báo mở khóa.
+- Chuyển cảnh hòa ảnh ngắn; gameplay tạm ngừng cập nhật khi ảnh cũ đang che
+  màn mới, để tránh bị va chạm trong lúc chuyển cảnh.
+- Nhạc chuyển mượt giữa các màn; có lớp nhạc khi combo/nguy hiểm và nhạc báo
+  thắng/thua. Nhạc vẫn tuân theo Music, Master Sound và Master Volume.
+- Giảm cấp phát đối tượng trong HUD và bảng kết quả, giữ rõ chữ khi điểm bay.
+
+DỮ LIỆU NGƯỜI CHƠI
+
+- Giữ UUID, tiến độ, kỷ lục và nhật ký đã có. Choose User đã duyệt được giữ nguyên.
+- Các số thời gian, điểm cộng dồn và combo trước đây chưa lưu sẽ bắt đầu được
+  ghi từ lần chạy bản cập nhật. Giao diện cho biết ngày bắt đầu theo dõi.
+- Recorded Score là tổng điểm cuối/hiện tại của các lượt được theo dõi, bao gồm
+  lượt bỏ dở. Nó khác tổng kỷ lục từng map. Điểm phạt được trừ đúng trong cùng lượt.
+- Thời gian Pause không cộng vào Active Play Time. Bỏ dở và chơi lại vẫn được ghi.
+- Thành tựu đủ điều kiện từ dữ liệu cũ được khôi phục âm thầm, không bịa ngày mở khóa.
+- NEW GAME chỉ đặt lại tiến độ chiến dịch như trước; thống kê, thành tựu và kỷ lục
+  dài hạn của hồ sơ vẫn được giữ.
+
+PREVIEW VÀ KIỂM TRA
+
+Ảnh/GIF gửi kèm trong cuộc trò chuyện được render từ mã thật với dữ liệu mẫu.
+Các hồ sơ PREVIEW / SMOKE PREVIEW chỉ tồn tại trong bộ kiểm tra, không có trong
+save của bạn và không được cài vào game khi chép ZIP.
+
+Xem UPGRADE_NOTES.md và validation/ để biết phạm vi kiểm tra, kết quả và giới hạn.
+
+GITHUB
+
+Bản nguồn này đã sẵn sàng để cập nhật repository. Việc đẩy lên GitHub chỉ hoàn
+tất khi có kết nối và quyền ghi vào HNam213/Pixel-fish-way-back-home; không được
+coi bản ZIP hoặc nhánh cục bộ là một lần push thành công.

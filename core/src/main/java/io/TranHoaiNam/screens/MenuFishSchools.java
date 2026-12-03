@@ -1,6 +1,7 @@
 package io.TranHoaiNam.screens;
 
 import com.badlogic.gdx.Gdx;
+import io.TranHoaiNam.assets.MenuTextures;
 import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
@@ -41,8 +42,8 @@ final class MenuFishSchools {
         for(String path:FISH_PATHS){
             FileHandle f=Gdx.files.internal(path);
             if(!f.exists())continue;
-            Texture texture=new Texture(f);
-            if(texture.getWidth()%6!=0||texture.getHeight()%4!=0){texture.dispose();continue;}
+            Texture texture=MenuTextures.get(f);
+            if(texture.getWidth()%6!=0||texture.getHeight()%4!=0){continue;}
             texture.setFilter(Texture.TextureFilter.Nearest,Texture.TextureFilter.Nearest);
             ownedTextures.add(texture);
             TextureRegion[] left=new TextureRegion[24],right=new TextureRegion[24];
@@ -107,7 +108,7 @@ final class MenuFishSchools {
     }
 
     void dispose() {
-        for (Texture texture : ownedTextures) texture.dispose();
+        // Ảnh dùng chung, Main giải phóng khi thoát game.
         ownedTextures.clear();
     }
 }

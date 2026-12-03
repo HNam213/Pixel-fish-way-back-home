@@ -1,0 +1,50 @@
+{
+  "completed_at_utc": "2026-12-02T14:40:21.219825+00:00",
+  "gradle_tasks": [
+    ":core:compileJava",
+    ":lwjgl3:jar"
+  ],
+  "gradle_exit_code": 0,
+  "gradle_version": "9.8.0",
+  "java_version": "Temurin 21.0.10+7",
+  "java_source_count": 60,
+  "java_source_sha256": "2e7b8fc097175682f346594f9ef903f3ea2f9db3866c50fcb516f4ad199355ee",
+  "runtime_jar_path": "/workspace/scratch/7978d868d8db/way-back-home-current/Game/lwjgl3/build/libs/GrowthFish-1.0.0.jar",
+  "runtime_jar_bytes": 106243542,
+  "runtime_jar_sha256": "d17d3587a9e34f5cee48300706940a20841587b2c12d203992d22fd294653322",
+  "runtime_jar_crc": "PASS",
+  "required_resource_entries_verified": [
+    "io/TranHoaiNam/Main.class",
+    "io/TranHoaiNam/ui/GameHud.class",
+    "io/TranHoaiNam/ui/ScreenTransition.class",
+    "io/TranHoaiNam/ui/AchievementToastOverlay.class",
+    "io/TranHoaiNam/audio/DynamicMusicController.class",
+    "io/TranHoaiNam/managers/ProfileStatistics.class",
+    "io/TranHoaiNam/managers/AchievementManager.class",
+    "io/TranHoaiNam/screens/StatisticsScreen.class",
+    "io/TranHoaiNam/screens/AchievementsScreen.class",
+    "audio/dynamic/danger_loop.wav",
+    "audio/dynamic/combo_loop.wav",
+    "audio/dynamic/victory.wav",
+    "audio/dynamic/defeat.wav"
+  ],
+  "smoke_tests": [
+    {
+      "test": "io.TranHoaiNam.managers.ProgressionSmokeTest",
+      "exit_code": 0,
+      "output": "ProgressionSmokeTest: PASS (45 checks)",
+      "classpath": "final packaged runtime JAR"
+    },
+    {
+      "test": "AudioSmokeTest",
+      "exit_code": 0,
+      "output": "AudioSmokeTest PASS: 17 checks",
+      "classpath": "final packaged runtime JAR"
+    }
+  ],
+  "notes": [
+    "JAR is an intermediate validation output, not automatically included in the source ZIP.",
+    "Final smoke tests compiled and ran against the packaged JAR.",
+    "No project build configuration was changed to run these checks."
+  ]
+}

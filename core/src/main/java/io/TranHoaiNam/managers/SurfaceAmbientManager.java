@@ -145,6 +145,7 @@ public class SurfaceAmbientManager {
     public void draw(SpriteBatch batch) {
         batch.setColor(Color.WHITE);
         for (Flyer flyer : flyers) {
+            io.TranHoaiNam.journal.JournalManager.observe(flyer.dragonfly?"dragonfly":"butterfly",flyer.x,flyer.y,flyer.size,flyer.size);
             Animation<TextureRegion> anim = flyer.dragonfly ? dragonflyAnim : butterflyAnim;
             TextureRegion frame = anim.getKeyFrame(flyer.time, true);
             float w = flyer.size * ((float) frame.getRegionWidth() / frame.getRegionHeight());

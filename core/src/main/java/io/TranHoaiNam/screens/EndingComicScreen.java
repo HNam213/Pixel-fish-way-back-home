@@ -93,7 +93,7 @@ public final class EndingComicScreen extends ScreenAdapter {
     @Override public void render(float delta) {
         transitionAge = Math.min(TRANSITION,transitionAge + Math.min(delta,.05f));
         if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
-            game.openLevelSelect(); return;
+            game.finishEndingComic(); return;
         }
         boolean input = Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)
                 || Gdx.input.isKeyJustPressed(Input.Keys.SPACE)
@@ -102,11 +102,14 @@ public final class EndingComicScreen extends ScreenAdapter {
             click.set(Gdx.input.getX(),Gdx.input.getY());
             viewport.unproject(click);
             if (complete) {
-                if (replayButton.contains(click)) {
+                if (game.hasStoryResult() && (Gdx.input.isKeyJustPressed(Input.Keys.ENTER)
+                        || Gdx.input.isKeyJustPressed(Input.Keys.SPACE))) {
+                    game.finishEndingComic(); return;
+                } else if (replayButton.contains(click)) {
                     game.playMenuBubbleSound();
                     restartComic();
                 } else if (backButton.contains(click)) {
-                    game.openLevelSelect(); return;
+                    game.finishEndingComic(); return;
                 }
             } else if (transitionAge < TRANSITION) {
                 transitionAge = TRANSITION; // click de ket thuc hieu ung dang choi
@@ -156,7 +159,7 @@ public final class EndingComicScreen extends ScreenAdapter {
             fill(backButton,0.08f,0.52f,0.30f,0.98f);
             batch.setColor(Color.WHITE);
             font.draw(batch,"REPLAY COMIC",replayButton.x+23f,replayButton.y+28f);
-            font.draw(batch,"BACK TO MAP",backButton.x+28f,backButton.y+28f);
+            font.draw(batch,game.hasStoryResult()?"CONTINUE":"BACK TO MAP",backButton.x+28f,backButton.y+28f);
         }
         batch.setColor(Color.WHITE);
         batch.end();

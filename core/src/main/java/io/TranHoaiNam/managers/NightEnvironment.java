@@ -115,7 +115,7 @@ public class NightEnvironment {
             rareMovingRight=MathUtils.randomBoolean();
             rareX=camX+(rareMovingRight? -viewW*.55f-160f : viewW*.55f+160f);
             rareY=MathUtils.clamp(camY+MathUtils.random(-viewH*.33f,viewH*.33f),90f,WORLD_HEIGHT-90f);
-            rareSpeed=MathUtils.random(760f,920f);
+            rareSpeed=MathUtils.random(1080f,1350f);
             rareAnim=0f;
             game.playRareAppearSound();
         }
@@ -199,6 +199,7 @@ public class NightEnvironment {
             batch.setColor(Color.WHITE);
         }
         for(Jelly j:jellies){
+            io.TranHoaiNam.journal.JournalManager.observe("moon_jelly",j.x,j.y,98,118);
             float pulse=1f+.08f*MathUtils.sin(elapsed*1.7f+j.phase);
             drawGlow(batch,j.x,j.y,240f*pulse,.30f,.60f,1f,.45f);
             batch.setColor(Color.WHITE);
@@ -212,6 +213,7 @@ public class NightEnvironment {
             batch.setColor(Color.WHITE);
         }
         if(rareActive){
+            io.TranHoaiNam.journal.JournalManager.observe("golden_fish",rareX,rareY,140,100);
             drawGlow(batch,rareX,rareY,250f,.88f,1f,.26f,.75f);
             TextureRegion frame=rareFrames.getKeyFrame(rareAnim,true);
             float fw=RARE_HEIGHT*frame.getRegionWidth()/(float)frame.getRegionHeight();

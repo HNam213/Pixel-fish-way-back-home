@@ -1,0 +1,38 @@
+{
+  "result": "PASS",
+  "scope": "Current rendering thread Java allocated bytes for the same HUD update/draw fixture. 200 warmup frames then 600 measured frames; no screenshot readback. Single paired run on offscreen Mesa llvmpipe.",
+  "baseline": {
+    "revision": "fb954c2",
+    "description": "Accepted UI overhaul v1 HUD",
+    "jar_sha256": "d17d3587a9e34f5cee48300706940a20841587b2c12d203992d22fd294653322",
+    "measurement": {
+      "warmup_frames": 200,
+      "measured_frames": 600,
+      "allocated_bytes": 88864,
+      "bytes_per_frame": 148.10666666666665,
+      "elapsed_nanos": 632576794,
+      "screenshot_readback": false,
+      "thread": "current_render_thread"
+    }
+  },
+  "hud_v2": {
+    "jar_sha256": "0e7cc4d66f0ec090ca212ecbcc3e43bfe74c1222bc31270f4955bb8ce4f5d7a6",
+    "measurement": {
+      "warmup_frames": 200,
+      "measured_frames": 600,
+      "allocated_bytes": 85944,
+      "bytes_per_frame": 143.24,
+      "elapsed_nanos": 2002167392,
+      "screenshot_readback": false,
+      "thread": "current_render_thread"
+    }
+  },
+  "difference_v2_minus_v1_bytes": -2920,
+  "interpretation": "Allocation remains low in this fixture: about 148 versus 143 bytes/frame. A single small difference does not establish a general performance improvement. The v1 versus original 90.21% figure is not a v2 result.",
+  "limitations": [
+    "Not a whole-game memory test.",
+    "No FPS, frame-time, GPU-load or native-device performance claim.",
+    "Elapsed time values are retained as raw observations only; software rendering and concurrent host load are not controlled."
+  ],
+  "fixture_source": "/workspace/scratch/7978d868d8db/hud-benchmark/HudAllocationFixture.java"
+}

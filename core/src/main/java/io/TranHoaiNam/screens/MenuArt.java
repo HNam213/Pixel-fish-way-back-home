@@ -1,6 +1,7 @@
 package io.TranHoaiNam.screens;
 
 import com.badlogic.gdx.Gdx;
+import io.TranHoaiNam.assets.MenuTextures;
 import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Pixmap;
@@ -22,11 +23,11 @@ class MenuArt {
         FileHandle file = Gdx.files.internal("images/ui/" + filename);
         if (!file.exists()) file = Gdx.files.internal(filename);
         if (!file.exists()) throw new IllegalArgumentException("Missing menu asset: images/ui/" + filename);
-        background = new Texture(file);
+        background = MenuTextures.get(file);
         background.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
         // Sprite la tao rieng, phat hanh trong ZIP. Khong nhung nut vao menu.png.
         FileHandle leafFile = Gdx.files.internal("images/ui/seaweed_leaf.png");
-        leaf = leafFile.exists() ? new Texture(leafFile) : null;
+        leaf = leafFile.exists() ? MenuTextures.get(leafFile) : null;
         if (leaf != null) leaf.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
 
         Pixmap p = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
@@ -128,5 +129,5 @@ class MenuArt {
                 r.y + r.height / 2f + 12f);
     }
 
-    void dispose() { background.dispose(); pixel.dispose(); circle.dispose(); if (leaf != null) leaf.dispose(); }
+    void dispose() { pixel.dispose(); circle.dispose(); }
 }

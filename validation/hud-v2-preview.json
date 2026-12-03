@@ -1,0 +1,17 @@
+{
+  "file": "/workspace/scratch/7978d868d8db/previews/hud-polish-v2/way-back-home-hud-polish-v2.gif",
+  "dimensions": [
+    1280,
+    810
+  ],
+  "frames": 160,
+  "duration_ms": 8000,
+  "bytes": 6268619,
+  "source": "Actual GameHud renderer: EGL Mesa llvmpipe, sample values",
+  "scenes": [
+    "Map 1 idle zero",
+    "Blue Fish dash",
+    "Firefish suction",
+    "Map 7 timer alert"
+  ]
+}

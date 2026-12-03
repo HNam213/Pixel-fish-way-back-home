@@ -1,0 +1,68 @@
+{
+  "result": "PASS",
+  "generated_at_utc": "2026-12-02T16:20:42.913947+00:00",
+  "scope": "Final locked HUD polish v2. No changes made by validation to game source or build configuration.",
+  "build": {
+    "tasks": [
+      ":core:compileJava",
+      ":lwjgl3:jar"
+    ],
+    "exit_code": 0,
+    "command": "python build-tool-cache/run_gradle.py way-back-home-current/Game :core:compileJava :lwjgl3:jar",
+    "log": "hud-v2-build.log",
+    "source_sha256": {
+      "core/src/main/java/io/TranHoaiNam/ui/GameHud.java": "368db8467494a7333e549fa8d7f3c494d99b9b8fabd79207c0848361f88572d4",
+      "core/src/main/java/io/TranHoaiNam/ui/HudSkin.java": "e78f14d0af78247327388df0f1310535d419adcc765b2c7758e4a3a303fb2bd0",
+      "lwjgl3/src/main/java/io/TranHoaiNam/lwjgl3/HudPreviewLauncher.java": "6fa77a542cec04f8e0a3dee8063d5dee808227885163747aeb433515a689fa2a"
+    },
+    "source_unchanged_since_build": true,
+    "jdk": "21.0.10+7",
+    "gradle": "9.8.0",
+    "warnings": "Java 8 source/target deprecation warnings; no compile errors."
+  },
+  "runtime_jar": {
+    "project_path": "lwjgl3/build/libs/GrowthFish-1.0.0.jar",
+    "local_path": "/workspace/scratch/7978d868d8db/way-back-home-current/Game/lwjgl3/build/libs/GrowthFish-1.0.0.jar",
+    "bytes": 106249232,
+    "sha256": "0e7cc4d66f0ec090ca212ecbcc3e43bfe74c1222bc31270f4955bb8ce4f5d7a6",
+    "purpose": "Validation intermediate; source ZIP need not include this JAR."
+  },
+  "resource_audit": "hud-v2-resource-audit.json",
+  "font_lifecycle": {
+    "result": "PASS",
+    "checks": 25,
+    "frames": 172,
+    "managed_textures_after_dispose": 0,
+    "tracked_gl_textures_after_dispose": 0,
+    "report": "hud-v2-font-lifecycle.json",
+    "log": "hud-v2-lifecycle.log"
+  },
+  "wide_render": {
+    "result": "PASS",
+    "dimensions": [
+      1920,
+      1080
+    ],
+    "states": 4,
+    "frames": 84,
+    "report": "hud-v2-wide-render.json",
+    "log": "hud-v2-wide-render.log",
+    "output": "/workspace/scratch/7978d868d8db/previews/hud-polish-v2-wide-final"
+  },
+  "primary_preview": {
+    "owner": "review_gameplay_baseline",
+    "dimensions": [
+      1280,
+      810
+    ],
+    "frames": 160,
+    "output": "/workspace/scratch/7978d868d8db/previews/hud-polish-v2",
+    "metadata": "/workspace/scratch/7978d868d8db/previews/hud-polish-v2/preview-metadata.json"
+  },
+  "allocation_report": "hud-v2-allocation.json",
+  "limits": [
+    "Real offscreen OpenGL rendering; audio, user input and preferences are isolated test doubles.",
+    "Targeted HUD resource checks only. Previous statistics/audio/full gameplay validations were not repeated because this source delta is confined to HUD rendering.",
+    "No native Windows window, physical input, audio device or whole-game FPS certification."
+  ]
+}

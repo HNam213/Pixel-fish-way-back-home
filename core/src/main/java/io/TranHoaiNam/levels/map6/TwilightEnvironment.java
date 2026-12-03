@@ -96,7 +96,7 @@ public final class TwilightEnvironment {
             }
         }
         if(!rareSpawned&&(rareWait-=dt)<=0){rareSpawned=true;rareLive=true;hdir=MathUtils.randomBoolean()?1:-1;hx=hdir>0?Math.max(-80,camX-viewW*.6f):Math.min(width+80,camX+viewW*.6f);hy=MathUtils.clamp(camY+MathUtils.random(-viewH*.25f,viewH*.25f),120,height-120);game.playRareAppearSound();}
-        if(rareLive){hx+=(hdir*365f+driftX(hx,hy)*.35f)*dt;hy=MathUtils.clamp(hy+(MathUtils.sin(t*3)*18+driftY(hx,hy)*.35f)*dt,100,height-100);if(hx<-100||hx>width+100)rareLive=false;}
+        if(rareLive){hx+=(hdir*1080f+driftX(hx,hy)*.35f)*dt;hy=MathUtils.clamp(hy+(MathUtils.sin(t*3)*18+driftY(hx,hy)*.35f)*dt,100,height-100);if(hx<-100||hx>width+100)rareLive=false;}
     }
     private void panicNearby(List<EnemyFish> fish,float x,float y,float radius){
         for(EnemyFish f:fish)if(!f.isDying()&&tier(f.getSize())==1&&dist(x,y,f.getX(),f.getY())<radius)f.panicFrom(x,y);
@@ -139,9 +139,9 @@ public final class TwilightEnvironment {
             b.setColor(Color.WHITE);
             spiral(b,wx[i],wy[i],r,.48f*fade);
         }
-        for(int i=0;i<4;i++){if(age[i]>=0){TextureRegion f=biteLeft[i]>0f?predatorBite.getKeyFrame(predatorBite.getAnimationDuration()-biteLeft[i],false):predator.getKeyFrame(age[i],true);b.draw(f,px[i]-PREDATOR_W/2f,py[i]-PREDATOR_H/2f,PREDATOR_W/2f,PREDATOR_H/2f,PREDATOR_W,PREDATOR_H,dir[i],1,0);}float shake=age[i]<0&&wait[i]<WARNING?MathUtils.sin(t*36)*7:0;b.draw(coral.getKeyFrame(t+i*.3f,true),ax[i]-145+shake,ay[i]-100,290,220);}
-        for(int i=0;i<6;i++){b.setColor(.45f,.7f,1,.47f);b.draw(glow,jx[i]-90,jy[i]-90,180,180);b.setColor(Color.WHITE);b.draw(jelly.getKeyFrame(t+i*.17f,true),jx[i]-65,jy[i]-65,130,130);}
-        if(rareLive){b.setColor(1,.9f,.42f,.75f);b.draw(glow,hx-82,hy-82,164,164);for(int i=0;i<6;i++){float q=(t*1.7f+i/6f)%1f,x=hx-hdir*q*100,y=hy+MathUtils.sin(i*2+t)*24;b.setColor(1,.9f,.45f,1-q);line(b,x-3,y,x+3,y,2);line(b,x,y-3,x,y+3,2);}b.setColor(Color.WHITE);b.draw(horse.getKeyFrame(t,true),hx-65,hy-65,65,65,130,130,hdir,1,0);}
+        for(int i=0;i<4;i++){if(age[i]>=0){io.TranHoaiNam.journal.JournalManager.observe("lizardfish",px[i],py[i],PREDATOR_W,PREDATOR_H);TextureRegion f=biteLeft[i]>0f?predatorBite.getKeyFrame(predatorBite.getAnimationDuration()-biteLeft[i],false):predator.getKeyFrame(age[i],true);b.draw(f,px[i]-PREDATOR_W/2f,py[i]-PREDATOR_H/2f,PREDATOR_W/2f,PREDATOR_H/2f,PREDATOR_W,PREDATOR_H,dir[i],1,0);}float shake=age[i]<0&&wait[i]<WARNING?MathUtils.sin(t*36)*7:0;b.draw(coral.getKeyFrame(t+i*.3f,true),ax[i]-145+shake,ay[i]-100,290,220);}
+        for(int i=0;i<6;i++){io.TranHoaiNam.journal.JournalManager.observe("glow_jelly",jx[i],jy[i],130,130);b.setColor(.45f,.7f,1,.47f);b.draw(glow,jx[i]-90,jy[i]-90,180,180);b.setColor(Color.WHITE);b.draw(jelly.getKeyFrame(t+i*.17f,true),jx[i]-65,jy[i]-65,130,130);}
+        if(rareLive){io.TranHoaiNam.journal.JournalManager.observe("golden_seahorse",hx,hy,130,130);b.setColor(1,.9f,.42f,.75f);b.draw(glow,hx-82,hy-82,164,164);for(int i=0;i<6;i++){float q=(t*1.7f+i/6f)%1f,x=hx-hdir*q*100,y=hy+MathUtils.sin(i*2+t)*24;b.setColor(1,.9f,.45f,1-q);line(b,x-3,y,x+3,y,2);line(b,x,y-3,x,y+3,2);}b.setColor(Color.WHITE);b.draw(horse.getKeyFrame(t,true),hx-65,hy-65,65,65,130,130,hdir,1,0);}
         b.setColor(Color.WHITE);
     }
     public void drawSuction(SpriteBatch b,Player p){if(sucking)spiral(b,p.getX()+(p.isFacingRight()?1:-1)*p.width()*.35f,p.getY(),RADIUS,.7f);if(sucking||cooldown>0){float x=p.getX()-40,y=p.getY()-p.getSize()*.6f-15;b.setColor(.03f,.12f,.25f,.9f);b.draw(pixel,x,y,80,8);b.setColor(.45f,.85f,1,1);b.draw(pixel,x+2,y+2,76*(sucking?1-held/LIMIT:1-cooldown/COOLDOWN),4);b.setColor(Color.WHITE);}}

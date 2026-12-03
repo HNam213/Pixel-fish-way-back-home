@@ -1,0 +1,76 @@
+{
+  "result": "PASS",
+  "jar_sha256": "0e7cc4d66f0ec090ca212ecbcc3e43bfe74c1222bc31270f4955bb8ce4f5d7a6",
+  "renderer": "OpenGL 4.5 / Mesa 25.0.7-2+deb13u1 / llvmpipe LLVM 19.1.7, 256 bits",
+  "frames": 84,
+  "fixture": "HudWideStillsFixture delegates production HudPreviewLauncher, rendering first 21 consecutive frames of each of four scenes.",
+  "log": "hud-v2-wide-render.log",
+  "visual_review": "All four HUD strips reviewed; full Map 7 scene reviewed. Score/map separation, growth combo, ability state, lives and urgent timer are legible and remain inside the top HUD region.",
+  "sample_values": true,
+  "files": [
+    {
+      "file": "/workspace/scratch/7978d868d8db/previews/hud-polish-v2-wide-final/hud-blue-dash-strip.png",
+      "dimensions": [
+        1920,
+        120
+      ],
+      "sha256": "5cc8b879088d4dded2304df6c6768dea8e785d78798e969de6b44d35f265f196"
+    },
+    {
+      "file": "/workspace/scratch/7978d868d8db/previews/hud-polish-v2-wide-final/hud-blue-dash.png",
+      "dimensions": [
+        1920,
+        1080
+      ],
+      "sha256": "b19ef18a9929bcae835983f7a240e283f09fb711f4e58657d9a498eec64f3920"
+    },
+    {
+      "file": "/workspace/scratch/7978d868d8db/previews/hud-polish-v2-wide-final/hud-firefish-suction-strip.png",
+      "dimensions": [
+        1920,
+        120
+      ],
+      "sha256": "f7aadad278fcdd7fa4d99e853ceca32455b4578ebd1bce05ab8493f9d2d29e40"
+    },
+    {
+      "file": "/workspace/scratch/7978d868d8db/previews/hud-polish-v2-wide-final/hud-firefish-suction.png",
+      "dimensions": [
+        1920,
+        1080
+      ],
+      "sha256": "10bf18d3c750f3dd6fa345133352124f336c1a5a68d2a19c1895cd61005fa0b1"
+    },
+    {
+      "file": "/workspace/scratch/7978d868d8db/previews/hud-polish-v2-wide-final/hud-idle-zero-strip.png",
+      "dimensions": [
+        1920,
+        120
+      ],
+      "sha256": "a495dd96cf5f75c34991c23f3daced45f7eef1a5833c5fdca5ab1ab6bac781bd"
+    },
+    {
+      "file": "/workspace/scratch/7978d868d8db/previews/hud-polish-v2-wide-final/hud-idle-zero.png",
+      "dimensions": [
+        1920,
+        1080
+      ],
+      "sha256": "eea5e2b8cf7c4984c21f9d31f9ed6cb9f057e011432880744bfacead2c130153"
+    },
+    {
+      "file": "/workspace/scratch/7978d868d8db/previews/hud-polish-v2-wide-final/hud-timer-alert-strip.png",
+      "dimensions": [
+        1920,
+        120
+      ],
+      "sha256": "644fa837348158460c3bb133d6f622919fd0ebfa367c6dd9be1bb20749a013d3"
+    },
+    {
+      "file": "/workspace/scratch/7978d868d8db/previews/hud-polish-v2-wide-final/hud-timer-alert.png",
+      "dimensions": [
+        1920,
+        1080
+      ],
+      "sha256": "0ec040755dd2919e120ba2bbcbcc8786b497379fe200bb42c7a5b9aad86c95c8"
+    }
+  ]
+}

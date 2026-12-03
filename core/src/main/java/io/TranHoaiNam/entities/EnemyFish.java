@@ -60,6 +60,7 @@ public class EnemyFish {
         wanderTimer = MathUtils.random(1.2f, 2.5f);
     }
 
+    public String journalId(){return io.TranHoaiNam.journal.JournalManager.fishId(type.path);}
     public boolean isType(FishType fishType) { return type == fishType; }
     public int getPoints() { return type.points; }
     public float getX() { return x; }
@@ -111,8 +112,7 @@ public class EnemyFish {
     }
     public boolean isPanicking(){return panicLeft>0f && !dying && !isStunned();}
     public void die() {
-        dying = true;
-        deathTime = 0f;
+        swallowedByFish();
     }
 
     /** Con moi bien mat ngay khi nam trong mieng ca lon. */
@@ -297,7 +297,7 @@ public class EnemyFish {
     }
 
     public void draw(SpriteBatch batch, GameAssets assets) {
-        if (swallowed) return;
+        if (dying || swallowed) return;
         Action action = dying ? Action.HURT : isStunned() ? Action.STUN
                 : biteRemaining > 0f ? Action.ATTACK
                 : (chapterOne || reef) && getMovementSpeed() < type.speed * .30f ? Action.IDLE : Action.WALK;

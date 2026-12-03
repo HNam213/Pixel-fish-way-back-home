@@ -61,7 +61,7 @@ public final class Level7TunnelScreen extends ScreenAdapter {
     private final BitmapFont font = new BitmapFont();
     private final StretchViewport worldViewport = new StretchViewport(VIEW_WIDTH, VIEW_HEIGHT);
     private final ExtendViewport hudViewport = new ExtendViewport(VIEW_WIDTH, UI_HEIGHT);
-    private final GameAssets assets = new GameAssets();
+    private final GameAssets assets;
     private final TextureRegion background, pixel, shadowFade;
     private final TunnelTerrain terrain;
     private final Animation<TextureRegion> krakenAnim, jellyAnim;
@@ -90,12 +90,19 @@ public final class Level7TunnelScreen extends ScreenAdapter {
     private int queuedHunters;
     private float burstDelay;
     private float nextRareTimer;
+    private int rareCount, rareLimit;
     private float hunterDamageCooldown;
     private float suctionHeld;
     private float suctionCooldown;
     private boolean suctionActive, suctionLocked;
     private boolean cursorShown = true;
-    private boolean draggingVolume;
+    private PauseMenu pauseMenu;
+    private RunResultPanel resultPanel;
+    private int comboRewards, preyEaten;
+    private int cachedClockSecond = Integer.MIN_VALUE;
+    private String cachedClock = "03:00";
+    private int cachedSkillMode = -1, cachedSkillTenth = -1;
+    private String cachedSkill = "HOLD RMB: SUCTION";
     private float virtualMouseX;
     private float virtualMouseY;
 
@@ -112,8 +119,11 @@ public final class Level7TunnelScreen extends ScreenAdapter {
     }
 
 
-    public Level7TunnelScreen(Main game) {
+    public Level7TunnelScreen(Main game) { this(game,new GameAssets()); }
+
+    public Level7TunnelScreen(Main game, GameAssets assets) {
         this.game = game;
+        this.assets=assets;
         background = new TextureRegion(assets.texture("images/map7/v3/background.png"));
         pixel = new TextureRegion(assets.solid());
         shadowFade = new TextureRegion(assets.texture("images/map7/v3/shadow_fade.png"));
@@ -139,12 +149,21 @@ public final class Level7TunnelScreen extends ScreenAdapter {
     private OrthographicCamera camera() { return (OrthographicCamera) worldViewport.getCamera(); }
 
     private void setState(State next) {
-        if (next == State.WON && state != State.WON) game.completeLevel(7);
+        // Kết quả đã chốt: không cho một va chạm cùng frame ghi đè thắng/thua.
+        if((state==State.WON||state==State.LOST)&&(next==State.WON||next==State.LOST))return;
+        if (next == State.PAUSED && state != State.PAUSED) {
+            if (pauseMenu == null) pauseMenu = new PauseMenu();
+            pauseMenu.reset();
+        }
+
         state = next;
         setCursorVisible(next != State.PLAYING);
     }
 
     private void reset() {
+        game.endGameplayRun(this);
+        if(resultPanel!=null){resultPanel.dispose();resultPanel=null;}
+        comboRewards=0;preyEaten=0;
         scoring.reset();
         lastFishTimes.clear();
         hud.reset();
@@ -156,7 +175,7 @@ public final class Level7TunnelScreen extends ScreenAdapter {
         nextWaveTimer = 2.6f;
         queuedHunters = 0;
         burstDelay = 0f;
-        nextRareTimer = 8f;
+        nextRareTimer = MathUtils.random(12f,22f); rareCount=0; rareLimit=MathUtils.random(1,2);
         hunterDamageCooldown = 0f;
         krakenX = -360f; krakenY = WORLD_HEIGHT_7 / 2f;
         suctionHeld = 0f;
@@ -180,7 +199,7 @@ public final class Level7TunnelScreen extends ScreenAdapter {
 
     private void setCursorVisible(boolean visible) {
         if (visible == cursorShown) return;
-        Gdx.input.setCursorCatched(!visible);
+        if (game.getScreen()==this) game.setCursorHidden(!visible);
         cursorShown = visible;
     }
 
@@ -249,12 +268,15 @@ public final class Level7TunnelScreen extends ScreenAdapter {
     }
 
     private void awardPoints(int basePoints, float popupX, float popupY) {
+        if(state!=State.PLAYING)return;
         lastFishTimes.addLast(gameTime);
         updateComboWindow();
         boolean combo = lastFishTimes.size() >= COMBO_REQUIRED_FISH;
+        if(combo)comboRewards++;
         int earned = basePoints * (combo ? 2 : 1);
+        if(earned>0)preyEaten++;
         int oldProgress = scoring.add(earned);
-        hud.addPopup("+" + earned + (combo ? " x2" : ""), popupX, popupY);
+        hud.addScoreFlight(earned,"+" + earned + (combo ? " x2" : ""), popupX, popupY);
         player.attack();
         if (combo) game.playComboSound(); else game.playEatSound();
         for (int i = 0; i < SCORE_MILESTONES.length - 1; i++) {
@@ -309,7 +331,7 @@ public final class Level7TunnelScreen extends ScreenAdapter {
         resolvePlayerVsNormalFish();
         if(state==State.PLAYING)resolveRareTouch();
         if(state==State.PLAYING)resolveHunterHits();
-        updateKrakenDanger(dt);
+        if(state==State.PLAYING)updateKrakenDanger(dt);
         hud.update(dt);
 
         if (state == State.PLAYING && (timeLeft <= 0f || krakenDanger >= KRAKEN_LOSE_TIME)) setState(State.LOST);
@@ -397,16 +419,17 @@ public final class Level7TunnelScreen extends ScreenAdapter {
 
     private void updateRareSeahorse(float dt) {
         nextRareTimer -= dt;
-        if (rare == null && nextRareTimer <= 0f) {
+        if (rare == null && rareCount < rareLimit && nextRareTimer <= 0f) {
+            rareCount++;
             rare = new RareSeahorse();
             rare.x = scrollX + worldViewport.getWorldWidth() + MathUtils.random(220f, 430f);
             rare.y = terrain.safeY(rare.x, WORLD_HEIGHT_7*.5f+MathUtils.random(-65f,65f), 24f,34f,gameTime);
-            nextRareTimer = MathUtils.random(16f, 24f);
+            nextRareTimer = MathUtils.random(45f, 65f);
             game.playRareAppearSound();
         }
         if (rare != null) {
             rare.time += dt;
-            rare.x += rare.dir * 180f * dt;
+            rare.x += rare.dir * 980f * dt;
             float target=terrain.safeY(rare.x,rare.y,24f,34f,gameTime);
             rare.y=MathUtils.lerp(rare.y,target,Math.min(1f,dt*5f));
             float bob=rare.y+MathUtils.sin(rare.time*3.8f)*14f*dt;
@@ -420,6 +443,7 @@ public final class Level7TunnelScreen extends ScreenAdapter {
         float reachX = (player.width() + rare.size) * 0.30f;
         float reachY = (player.getSize() + rare.size) * 0.30f;
         if (Math.abs(player.getX() - rare.x) < reachX && Math.abs(player.getY() - rare.y) < reachY) {
+            io.TranHoaiNam.journal.JournalManager.eaten("golden_seahorse");
             awardPoints((int) RARE_POINTS, rare.x, rare.y + 60f);
             timeLeft = Math.min(TIMER_START, timeLeft + RARE_EXTRA_TIME);
             hud.addPopup("+10s GOLDEN SEAHORSE!", rare.x, rare.y + 98f);
@@ -500,6 +524,7 @@ public final class Level7TunnelScreen extends ScreenAdapter {
                 if (!player.isStunned()
                         && Math.abs(player.getX() - fish.getX()) < reachX
                         && Math.abs(player.getY() - fish.getY()) < reachY) {
+                    io.TranHoaiNam.journal.JournalManager.eaten(fish.journalId());
                     fish.die();
                     awardPoints(fish.getPoints(), fish.getX(), fish.getY() + fish.getSize() * 0.5f + 12f);
                     if (state != State.PLAYING) break;
@@ -537,63 +562,62 @@ public final class Level7TunnelScreen extends ScreenAdapter {
         }
     }
 
-    private void handlePausedInput() {
-        click.set(Gdx.input.getX(), Gdx.input.getY());
-        hudViewport.unproject(click);
-        if (Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) {
-            if (hud.isResumeClicked(click.x, click.y)) setState(State.PLAYING);
-            else if (hud.isPauseRestartClicked(click.x, click.y)) { reset(); return; }
-            else if (hud.isMainMenuClicked(click.x, click.y)) { game.openLevelSelect(); return; }
-            else if (hud.isSoundClicked(click.x, click.y)) game.setMasterSoundEnabled(!game.masterSoundEnabled());
-            else if (hud.isVolumeMinusClicked(click.x, click.y)) game.setMasterVolume(game.masterVolume() - 0.10f);
-            else if (hud.isVolumePlusClicked(click.x, click.y)) game.setMasterVolume(game.masterVolume() + 0.10f);
-            else if (hud.isVolumeBarClicked(click.x, click.y)) {
-                draggingVolume = true;
-                game.setMasterVolume(hud.volumeFromX(click.x));
-            }
-        }
-        if (!Gdx.input.isButtonPressed(Input.Buttons.LEFT)) draggingVolume = false;
-        else if (draggingVolume) game.setMasterVolume(hud.volumeFromX(click.x));
+    @Override public void show() {
+        // Khi quay lại từ truyện, vẫn ở trạng thái WON, cần hiện chuột.
+        boolean playing = state == State.PLAYING;
+        game.setCursorHidden(playing);
+        cursorShown = !playing;
+        if (playing) resetVirtualMouse();
     }
 
     @Override
     public void render(float delta) {
-        // Giống Map 4: sau khi thắng, mở truyện ở frame tiếp theo.
-        // Return ngay để không render tài nguyên Screen cũ đã dispose.
-        if (state == State.WON) {
-            game.openEndingComic(3);
-            return;
-        }
+        boolean frozen=game.isTransitioning();
+        io.TranHoaiNam.journal.JournalManager.begin(game.activeProfile(),this,7,state==State.PLAYING&&!frozen,camera().position.x,camera().position.y,worldViewport.getWorldWidth(),worldViewport.getWorldHeight());
         float dt = Math.min(delta, 0.05f);
+        if(!frozen){
         if (state == State.PLAYING && Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) setState(State.PAUSED);
         else if (state == State.PAUSED && Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) setState(State.PLAYING);
 
         if (state == State.PLAYING) updatePlaying(dt);
         else if (state == State.PAUSED) {
-            handlePausedInput();
-            // Back to map đã giải phóng Screen cũ; không vẽ thêm trong frame này.
-            if (game.getScreen() != this) return;
+            PauseMenu.Action action = pauseMenu.input(game, dt);
+            if (action == PauseMenu.Action.RESUME) setState(State.PLAYING);
+            else if (action == PauseMenu.Action.RESTART) { reset(); return; }
+            else if (action == PauseMenu.Action.MAP) { game.openLevelSelect(); return; }
         }
         else {
             if (state == State.LOST) player.updateDeath(dt);
             hud.update(dt);
-            if (Gdx.input.isKeyJustPressed(Input.Keys.R)) reset();
-            else if (Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) {
-                click.set(Gdx.input.getX(), Gdx.input.getY());
-                hudViewport.unproject(click);
-                if (hud.isRestartClicked(click.x, click.y)) {
-                    if (state == State.WON) { game.openLevelSelect(); return; }
-                    reset();
-                }
+            if(resultPanel!=null){
+                RunResultPanel.Action action=resultPanel.input(dt);
+                if(action!=RunResultPanel.Action.NONE)game.playMenuBubbleSound();
+                if(action==RunResultPanel.Action.REPLAY){reset();return;}
+                if(action==RunResultPanel.Action.MAP){game.openLevelSelect();return;}
+                if(action==RunResultPanel.Action.CONTINUE){resultPanel.continueGame();return;}
             }
         }
 
+        }
         int seconds=(int)Math.ceil(timeLeft);
-        hud.setTimerText(String.format(Locale.ROOT,"%02d:%02d",seconds/60,seconds%60),timeLeft<=30f);
+        if(seconds!=cachedClockSecond){
+            cachedClockSecond=seconds;
+            cachedClock=String.format(Locale.ROOT,"%02d:%02d",seconds/60,seconds%60);
+        }
+        hud.setTimerText(cachedClock,timeLeft<=30f);
 
+        if(state==State.PLAYING || ((state==State.WON||state==State.LOST)&&resultPanel==null))
+            game.trackGameplay(this,7,gameTime,scoring.getTotal(),preyEaten,comboRewards);
+        game.gameplayMusic(state==State.PAUSED,state==State.WON,state==State.LOST,player.getLives(),timeLeft,lastFishTimes.size(),krakenDanger>=KRAKEN_LOSE_TIME*.45f);
+        if((state==State.WON||state==State.LOST)&&resultPanel==null){
+            resultPanel=new RunResultPanel(game,7,state==State.WON,scoring.getTotal(),scoring.getProgress(),gameTime,player.getLives(),preyEaten,comboRewards,timeLeft<=0?"TIME IS UP":krakenDanger>=KRAKEN_LOSE_TIME?"CAUGHT BY KRAKEN":"NO LIVES LEFT");
+            // Chỉ mở Story một lần, ngay sau khi tạo và lưu kết quả.
+            if (state==State.WON) { game.openVictoryComic(3); return; }
+        }
         Gdx.gl.glClearColor(0.01f, 0.03f, 0.08f, 1f);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
 
+        io.TranHoaiNam.journal.JournalManager.view(camera().position.x,camera().position.y,worldViewport.getWorldWidth(),worldViewport.getWorldHeight());
         worldViewport.apply();
         batch.setProjectionMatrix(camera().combined);
         batch.begin();
@@ -622,18 +646,24 @@ public final class Level7TunnelScreen extends ScreenAdapter {
         hudViewport.apply();
         batch.setProjectionMatrix(hudViewport.getCamera().combined);
         batch.begin();
+        if(state==State.WON || state==State.LOST) hud.finishScoreFlights();
         hud.draw(batch, font, scoring.getTotal(), scoring.getProgress(), player.getLives(), 0f,
                 lastFishTimes.size(), skillLabel());
-        if (state == State.WON) hud.drawWin(batch, font, scoring.getTotal());
-        if (state == State.LOST) hud.drawGameOver(batch, font, scoring.getTotal());
-        if (state == State.PAUSED) hud.drawPause(batch, font, game.masterSoundEnabled(), game.masterVolume());
+        hud.drawScoreFlights(batch, font, worldViewport, hudViewport);
         batch.end();
+        if (state == State.PAUSED && pauseMenu != null) pauseMenu.draw(batch, game);
+        if ((state==State.WON||state==State.LOST)&&resultPanel!=null)resultPanel.draw(batch);
     }
 
     private String skillLabel() {
-        if (suctionActive) return String.format(Locale.ROOT, "SUCTION %.1fs", Math.max(0f, SUCTION_LIMIT - suctionHeld));
-        if (suctionCooldown > 0f) return String.format(Locale.ROOT, "COOLDOWN %.1fs", suctionCooldown);
-        return "HOLD RMB: SUCTION";
+        int mode=suctionActive?1:suctionCooldown>0f?2:0;
+        float seconds=mode==1?Math.max(0f,SUCTION_LIMIT-suctionHeld):mode==2?suctionCooldown:0f;
+        int tenth=Math.max(0,Math.round(seconds*10f));
+        if(mode!=cachedSkillMode||tenth!=cachedSkillTenth){
+            cachedSkillMode=mode;cachedSkillTenth=tenth;
+            cachedSkill=mode==0?"HOLD RMB: SUCTION":(mode==1?"SUCTION ":"COOLDOWN ")+tenth/10+"."+tenth%10+"s";
+        }
+        return cachedSkill;
     }
 
     /** Nền ở xa cuộn chậm hơn đá tiền cảnh, nối bằng cách lật tile xen kẽ. */
@@ -666,6 +696,7 @@ public final class Level7TunnelScreen extends ScreenAdapter {
         float y=krakenY-h/2+MathUtils.sin(gameTime*1.8f)*8f;
         b.setColor(Color.WHITE);
         b.draw(shadowFade,left,0,420f+intensity*90f,WORLD_HEIGHT_7);
+        io.TranHoaiNam.journal.JournalManager.observe("kraken",Math.max(left-470f,krakenX)+w/2,y+h/2,w,h);
         b.draw(f,Math.max(left-470f,krakenX),y,w,h);
         b.setColor(Color.WHITE);
     }
@@ -678,6 +709,7 @@ public final class Level7TunnelScreen extends ScreenAdapter {
             float x=i*460f+150f+MathUtils.sin(gameTime*.5f+i)*22f;
             float y=360f+MathUtils.sin(i*2.4f+gameTime*.55f)*100f;
             if(terrain.blocked(x,y,28,30,gameTime))continue;
+            io.TranHoaiNam.journal.JournalManager.observe("glow_jelly",x,y,70,70);
             b.setColor(.53f,.68f,1f,.35f);b.draw(seahorseGlow,x-56,y-56,112,112);
             b.setColor(.82f,.88f,1f,.8f);b.draw(jellyAnim.getKeyFrame(gameTime+i*.17f+20f,true),x-35,y-35,70,70);
         }
@@ -716,6 +748,7 @@ public final class Level7TunnelScreen extends ScreenAdapter {
 
     private void drawRare(SpriteBatch b) {
         if (rare == null) return;
+        io.TranHoaiNam.journal.JournalManager.observe("golden_seahorse",rare.x,rare.y,rare.size,rare.size);
         float pulse = 0.85f + 0.15f * MathUtils.sin(rare.time * 5.5f);
         TextureRegion frame = seahorseAnim.getKeyFrame(rare.time, true);
         b.setColor(1f, 0.95f, 0.55f, 0.60f);
@@ -734,6 +767,7 @@ public final class Level7TunnelScreen extends ScreenAdapter {
                 float x=h.x+h.vx*t/h.vy;
                 font.setColor(1f,.75f,.25f,.75f);font.draw(b,"!",x,h.vy<0?WORLD_HEIGHT_7-125:155);font.setColor(Color.WHITE);continue;
             }
+            io.TranHoaiNam.journal.JournalManager.observe("reef_barracuda",h.x,h.y,h.size*hunterSprite.aspectRatio,h.size);
             TextureRegion f=hunterSprite.walk.getKeyFrame(h.time,true);
             float w=h.size*hunterSprite.aspectRatio,hh=h.size;
             b.setColor(.03f,.06f,.09f,.25f);
@@ -764,14 +798,16 @@ public final class Level7TunnelScreen extends ScreenAdapter {
     }
 
     @Override
-    public void hide() {
-        Gdx.input.setCursorCatched(false);
+    public void hide() { io.TranHoaiNam.journal.JournalManager.end();
+        game.setCursorHidden(false);
         cursorShown = true;
     }
 
     @Override
     public void dispose() {
-        Gdx.input.setCursorCatched(false);
+        if (pauseMenu != null) pauseMenu.dispose();
+        if (resultPanel != null) resultPanel.dispose();
+        game.setCursorHidden(false);
         batch.dispose();
         font.dispose();
         tailBubbles.dispose();

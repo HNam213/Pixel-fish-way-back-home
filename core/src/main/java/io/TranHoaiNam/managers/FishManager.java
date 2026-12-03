@@ -48,7 +48,7 @@ public final class FishManager {
             try {
                 // Ca Map 5-6 dung chung bo 5 animation; loai rieng Map 6 nam trong thu muc map6.
                 String folder = spec.assetPath();
-                if (level.number() >= 6 && Gdx.files.internal("images/map6/fish/"+spec.name+"/Swim.png").exists()) {
+                if (level.number() == 6 && Gdx.files.internal("images/map6/fish/"+spec.name+"/Swim.png").exists()) {
                     folder = "images/map6/fish/"+spec.name+"/";
                 }
                 SpriteSet sprite = level.number() >= 5 || spec.isChapterOneFish()
@@ -317,6 +317,9 @@ public final class FishManager {
     public List<EnemyFish> getFishes() { return fishes; }
 
     public void draw(SpriteBatch batch) {
-        for (EnemyFish fish : fishes) fish.draw(batch, assets);
+        for (EnemyFish fish : fishes) {
+            if(!fish.isDying()) io.TranHoaiNam.journal.JournalManager.observe(fish.journalId(),fish.getX(),fish.getY(),fish.width(),fish.getSize());
+            fish.draw(batch, assets);
+        }
     }
 }

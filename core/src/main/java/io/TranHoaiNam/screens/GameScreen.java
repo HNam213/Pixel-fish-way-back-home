@@ -54,7 +54,7 @@ public class GameScreen extends ScreenAdapter {
     private final BitmapFont font = new BitmapFont();
     private final ExtendViewport worldViewport = new ExtendViewport(VIEW_WIDTH, VIEW_HEIGHT);
     private final ExtendViewport hudViewport = new ExtendViewport(VIEW_WIDTH, UI_HEIGHT);
-    private final GameAssets assets = new GameAssets();
+    private final GameAssets assets;
     private final Texture background;
     private final Player player;
     private final FishManager fishManager;
@@ -63,6 +63,7 @@ public class GameScreen extends ScreenAdapter {
     private final WaterSplashManager waterSplashManager;
     private final GameHud hud;
     private final NightEnvironment nightEnvironment;
+    private final io.TranHoaiNam.managers.GoldenFishPass goldenPass;
     private final TailBubbleManager tailBubbles = new TailBubbleManager();
     private final Vector2 click = new Vector2();
     private final Deque<Float> lastFishTimes = new ArrayDeque<>();
@@ -74,10 +75,15 @@ public class GameScreen extends ScreenAdapter {
     private float gameTime;
     private boolean cursorShown = true;
     private boolean middleHeld;
-    private boolean draggingVolume;
+    private PauseMenu pauseMenu;
+    private RunResultPanel resultPanel;
+    private int comboRewards, preyEaten;
 
-    public GameScreen(Main game, LevelDefinition config) {
+    public GameScreen(Main game, LevelDefinition config) { this(game,config,new GameAssets()); }
+
+    public GameScreen(Main game, LevelDefinition config, GameAssets assets) {
         this.game = game;
+        this.assets=assets;
         this.levelConfig = config;
         this.level = config.number();
         worldWidth=config.worldWidth(); worldHeight=config.worldHeight();
@@ -91,6 +97,7 @@ public class GameScreen extends ScreenAdapter {
         hud = new GameHud(assets.solid(), winImage);
         hud.setLevel(level, assets.gridAnimation(level>=5 ? "images/player_firefish/Swim/Swim_sheet.png" : "images/player/Swim/Swim_sheet.png",24,1,.044f).getKeyFrame(0f));
         nightEnvironment = level == 4 ? new NightEnvironment(assets, game) : null;
+        goldenPass=level<=2?new io.TranHoaiNam.managers.GoldenFishPass(assets,game,config.waterSurface()):null;
         reef = level==5 ? new ReefEnvironment(assets,game,worldWidth,worldHeight) : null;
         twilight = level==6 ? new TwilightEnvironment(assets,game,worldWidth,worldHeight) : null;
         font.getData().setScale(1.5f);
@@ -132,7 +139,7 @@ public class GameScreen extends ScreenAdapter {
 
     private void setCursorVisible(boolean visible) {
         if (visible == cursorShown) return;
-        Gdx.input.setCursorCatched(!visible);
+        if (game.getScreen()==this) game.setCursorHidden(!visible);
         cursorShown = visible;
     }
 
@@ -155,11 +162,13 @@ public class GameScreen extends ScreenAdapter {
     }
 
     private void reset() {
+        game.endGameplayRun(this);
+        if(resultPanel!=null){resultPanel.dispose();resultPanel=null;}
+        comboRewards=0;preyEaten=0;
         scoring.reset();
         gameTime = 0f;
         state = State.PLAYING;
         middleHeld = false;
-        draggingVolume = false;
         lastFishTimes.clear();
         hud.reset();
         player.reset();
@@ -178,6 +187,7 @@ public class GameScreen extends ScreenAdapter {
         if (waterSplashManager != null) waterSplashManager.reset();
         if (surfaceAmbientManager != null) surfaceAmbientManager.reset(cam.position.x);
         if (nightEnvironment != null) nightEnvironment.reset();
+        if(goldenPass!=null) goldenPass.reset();
         if (reef!=null) reef.reset();
         if (twilight!=null) twilight.reset();
         resetVirtualMouse();
@@ -185,7 +195,13 @@ public class GameScreen extends ScreenAdapter {
     }
 
     private void setState(State next) {
-        if (next == State.WON && state != State.WON) game.completeLevel(level);
+        // Kết quả đã chốt: không cho một va chạm cùng frame ghi đè thắng/thua.
+        if((state==State.WON||state==State.LOST)&&(next==State.WON||next==State.LOST))return;
+        if (next == State.PAUSED && state != State.PAUSED) {
+            if (pauseMenu == null) pauseMenu = new PauseMenu();
+            pauseMenu.reset();
+        }
+
         state = next;
         if (reef!=null && next!=State.PLAYING) reef.cancelSuction();
         if (twilight!=null && next!=State.PLAYING) twilight.cancelSuction();
@@ -199,43 +215,30 @@ public class GameScreen extends ScreenAdapter {
         }
     }
 
+    @Override public void show() {
+        // Khi quay lại từ truyện, vẫn ở trạng thái WON, cần hiện chuột.
+        boolean playing = state == State.PLAYING;
+        game.setCursorHidden(playing);
+        cursorShown = !playing;
+        if (playing) resetVirtualMouse();
+    }
+
     @Override
     public void render(float delta) {
+        boolean frozen=game.isTransitioning();
+        io.TranHoaiNam.journal.JournalManager.begin(game.activeProfile(),this,level,state==State.PLAYING&&!frozen,camera().position.x,camera().position.y,worldViewport.getWorldWidth(),worldViewport.getWorldHeight());
         float dt = Math.min(delta, 0.05f);
-        if (level == 4 && state == State.WON) {
-            game.openEndingComic();
-            return;
-        }
 
+        if(!frozen){
         if (state == State.PLAYING && Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
             setState(State.PAUSED);
         } else if (state == State.PAUSED && Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
             setState(State.PLAYING);
         } else if (state == State.PAUSED) {
-            click.set(Gdx.input.getX(), Gdx.input.getY());
-            hudViewport.unproject(click);
-            if (Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) {
-                if (hud.isResumeClicked(click.x, click.y)) {
-                    setState(State.PLAYING);
-                } else if (hud.isPauseRestartClicked(click.x, click.y)) {
-                    reset();
-                    return;
-                } else if (hud.isMainMenuClicked(click.x, click.y)) {
-                    game.openLevelSelect();
-                    return;
-                } else if (hud.isSoundClicked(click.x, click.y)) {
-                    game.setMasterSoundEnabled(!game.masterSoundEnabled());
-                } else if (hud.isVolumeMinusClicked(click.x, click.y)) {
-                    game.setMasterVolume(game.masterVolume() - 0.10f);
-                } else if (hud.isVolumePlusClicked(click.x, click.y)) {
-                    game.setMasterVolume(game.masterVolume() + 0.10f);
-                } else if (hud.isVolumeBarClicked(click.x, click.y)) {
-                    draggingVolume = true;
-                    game.setMasterVolume(hud.volumeFromX(click.x));
-                }
-            }
-            if (!Gdx.input.isButtonPressed(Input.Buttons.LEFT)) draggingVolume = false;
-            else if (draggingVolume) game.setMasterVolume(hud.volumeFromX(click.x));
+            PauseMenu.Action action = pauseMenu.input(game, dt);
+            if (action == PauseMenu.Action.RESUME) setState(State.PLAYING);
+            else if (action == PauseMenu.Action.RESTART) { reset(); return; }
+            else if (action == PauseMenu.Action.MAP) { game.openLevelSelect(); return; }
         } else if (state == State.PLAYING) {
             gameTime += dt;
             updateComboWindow();
@@ -296,6 +299,7 @@ public class GameScreen extends ScreenAdapter {
                     if (player.getLives()<=0) setState(State.LOST);
                 }
                 if (state==State.PLAYING && reef.takeShrimp(player)) {
+                    io.TranHoaiNam.journal.JournalManager.eaten("golden_shrimp");
                     awardPoints(45,player.getX(),player.getY()+70f);
                     hud.addPopup("GOLDEN SHRIMP!",player.getX(),player.getY()+105f);
                     game.playRareCatchSound();
@@ -312,8 +316,13 @@ public class GameScreen extends ScreenAdapter {
                     if(player.getLives()<=0)setState(State.LOST);
                 }
                 if(state==State.PLAYING&&twilight.takeRare(player)){
+                    io.TranHoaiNam.journal.JournalManager.eaten("golden_seahorse");
                     awardPoints(65,player.getX(),player.getY()+70f);hud.addPopup("GOLDEN SEAHORSE!",player.getX(),player.getY()+105f);game.playRareCatchSound();
                 }
+            }
+            if(goldenPass!=null && state==State.PLAYING){
+                goldenPass.update(dt,camera().position.x,camera().position.y,worldViewport.getWorldWidth(),worldViewport.getWorldHeight(),worldHeight);
+                if(goldenPass.eat(player)){io.TranHoaiNam.journal.JournalManager.eaten("golden_fish");awardPoints(65,goldenPass.x(),goldenPass.y()+50f);game.playRareCatchSound();}
             }
             if (state==State.PLAYING) checkCollisions();
             if (state == State.PLAYING) checkFlyingCollisions();
@@ -322,6 +331,7 @@ public class GameScreen extends ScreenAdapter {
                         camera().position.y, worldViewport.getWorldWidth(), worldViewport.getWorldHeight());
                 int rareReward = nightEnvironment.eatRareIfTouched(player);
                 if (rareReward > 0) {
+                    io.TranHoaiNam.journal.JournalManager.eaten("golden_fish");
                     float rareX = nightEnvironment.rareX(), rareY = nightEnvironment.rareY();
                     awardPoints(rareReward, rareX, rareY + 50f);
                     hud.addPopup("RARE GOLDEN REEF FISH!", rareX, rareY + 87f);
@@ -332,23 +342,28 @@ public class GameScreen extends ScreenAdapter {
         } else {
             if (state == State.LOST) player.updateDeath(dt);
             hud.update(dt);
-            if (Gdx.input.isKeyJustPressed(Input.Keys.R)) {
-                reset();
-            } else if (Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) {
-                click.set(Gdx.input.getX(), Gdx.input.getY());
-                hudViewport.unproject(click);
-                if (hud.isRestartClicked(click.x, click.y)) {
-                    if (state == State.WON) {
-                        game.openLevelSelect();
-                        return;
-                    } else reset();
-                }
+            if(resultPanel!=null){
+                RunResultPanel.Action action=resultPanel.input(dt);
+                if(action!=RunResultPanel.Action.NONE)game.playMenuBubbleSound();
+                if(action==RunResultPanel.Action.REPLAY){reset();return;}
+                if(action==RunResultPanel.Action.MAP){game.openLevelSelect();return;}
+                if(action==RunResultPanel.Action.CONTINUE){resultPanel.continueGame();return;}
             }
         }
 
+        }
+        if(state==State.PLAYING || ((state==State.WON||state==State.LOST)&&resultPanel==null))
+            game.trackGameplay(this,level,gameTime,scoring.getTotal(),preyEaten,comboRewards);
+        game.gameplayMusic(state==State.PAUSED,state==State.WON,state==State.LOST,player.getLives(),-1f,lastFishTimes.size(),false);
+        if((state==State.WON||state==State.LOST)&&resultPanel==null){
+            resultPanel=new RunResultPanel(game,level,state==State.WON,scoring.getTotal(),scoring.getProgress(),gameTime,player.getLives(),preyEaten,comboRewards,"NO LIVES LEFT");
+            // Chỉ mở Story một lần, ngay sau khi tạo và lưu kết quả.
+            if (state==State.WON && level==4) { game.openVictoryComic(2); return; }
+        }
         Gdx.gl.glClearColor(0.01f, 0.12f, 0.18f, 1f);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
 
+        io.TranHoaiNam.journal.JournalManager.view(camera().position.x,camera().position.y,worldViewport.getWorldWidth(),worldViewport.getWorldHeight());
         worldViewport.apply();
         batch.setProjectionMatrix(camera().combined);
         batch.begin();
@@ -382,6 +397,7 @@ public class GameScreen extends ScreenAdapter {
             batch.draw(white, barX + 1f, barY + 1f, 68f * progress, 4f);
             batch.setColor(Color.WHITE);
         }
+        if(goldenPass!=null)goldenPass.draw(batch);
         hud.drawPopups(batch, font);
         if (player.isStunned() && state == State.PLAYING) {
             font.setColor(Color.CYAN);
@@ -395,13 +411,13 @@ public class GameScreen extends ScreenAdapter {
         hudViewport.apply();
         batch.setProjectionMatrix(hudViewport.getCamera().combined);
         batch.begin();
+        if(state==State.WON || state==State.LOST) hud.finishScoreFlights();
         hud.draw(batch, font, scoring.getTotal(), scoring.getProgress(), player.getLives(),
                 player.getDashCooldown(), lastFishTimes.size(), twilight!=null ? twilight.hudLabel() : reef==null ? null : reef.hudLabel());
-        if (state == State.WON) hud.drawWin(batch, font, scoring.getTotal());
-        if (state == State.LOST) hud.drawGameOver(batch, font, scoring.getTotal());
-        if (state == State.PAUSED) hud.drawPause(batch, font,
-                game.masterSoundEnabled(), game.masterVolume());
+        hud.drawScoreFlights(batch, font, worldViewport, hudViewport);
         batch.end();
+        if (state == State.PAUSED && pauseMenu != null) pauseMenu.draw(batch, game);
+        if ((state==State.WON||state==State.LOST)&&resultPanel!=null)resultPanel.draw(batch);
     }
 
     private void handleJumpInput(float dt) {
@@ -444,12 +460,15 @@ public class GameScreen extends ScreenAdapter {
 
     /** Ca duoi nuoc va sinh vat bay dung CHUNG he thong diem va combo. */
     private void awardPoints(int basePoints, float popupX, float popupY) {
+        if(state!=State.PLAYING)return;
         lastFishTimes.addLast(gameTime);
         updateComboWindow();
         boolean combo = lastFishTimes.size() >= COMBO_REQUIRED_FISH;
+        if(combo)comboRewards++;
         int earned = basePoints * (combo ? 2 : 1);
+        if(earned>0)preyEaten++;
         int oldProgress = scoring.add(earned);
-        hud.addPopup("+" + earned + (combo ? " x2" : ""), popupX, popupY);
+        hud.addScoreFlight(earned,"+" + earned + (combo ? " x2" : ""), popupX, popupY);
         player.attack();
         if (combo) game.playComboSound();
         else game.playEatSound();
@@ -467,6 +486,7 @@ public class GameScreen extends ScreenAdapter {
             if (fish.getSize() < player.getSize() * CAN_EAT_RATIO) {
                 // Player an ca nho tuong tu ban cu, khong an khi choang.
                 if (!player.isStunned() && collides(fish)) {
+                    io.TranHoaiNam.journal.JournalManager.eaten(fish.journalId());
                     fish.die();
                     awardPoints(fish.getPoints(), fish.getX(),
                             fish.getY() + fish.getSize() * 0.5f + 12f);
@@ -498,6 +518,7 @@ public class GameScreen extends ScreenAdapter {
         // Gioi han toi da mot con moi frame, de Bite va popup de nhin.
         SurfaceAmbientManager.EatResult eaten = surfaceAmbientManager.eatIfTouching(player);
         if (eaten != null) {
+            io.TranHoaiNam.journal.JournalManager.eaten(eaten.name.toLowerCase(java.util.Locale.ROOT));
             awardPoints(eaten.points, eaten.x, eaten.y + 10f);
         }
     }
@@ -524,14 +545,16 @@ public class GameScreen extends ScreenAdapter {
     }
 
     @Override
-    public void hide() {
-        Gdx.input.setCursorCatched(false);
+    public void hide() { io.TranHoaiNam.journal.JournalManager.end();
+        game.setCursorHidden(false);
         cursorShown = true;
     }
 
     @Override
     public void dispose() {
-        Gdx.input.setCursorCatched(false);
+        if (pauseMenu != null) pauseMenu.dispose();
+        if (resultPanel != null) resultPanel.dispose();
+        game.setCursorHidden(false);
         batch.dispose();
         font.dispose();
         tailBubbles.dispose();

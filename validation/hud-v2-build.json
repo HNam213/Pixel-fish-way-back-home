@@ -1,0 +1,13 @@
+{
+  "gradle_tasks": [
+    ":core:compileJava",
+    ":lwjgl3:jar"
+  ],
+  "exit_code": 0,
+  "hud_source_unchanged_during_build": true,
+  "source_sha256": {
+    "core/src/main/java/io/TranHoaiNam/ui/GameHud.java": "368db8467494a7333e549fa8d7f3c494d99b9b8fabd79207c0848361f88572d4",
+    "core/src/main/java/io/TranHoaiNam/ui/HudSkin.java": "e78f14d0af78247327388df0f1310535d419adcc765b2c7758e4a3a303fb2bd0",
+    "lwjgl3/src/main/java/io/TranHoaiNam/lwjgl3/HudPreviewLauncher.java": "6fa77a542cec04f8e0a3dee8063d5dee808227885163747aeb433515a689fa2a"
+  }
+}

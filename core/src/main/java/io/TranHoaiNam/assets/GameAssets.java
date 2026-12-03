@@ -1,6 +1,7 @@
 package io.TranHoaiNam.assets;
 
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.assets.AssetManager;
 import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Pixmap;
@@ -17,6 +18,8 @@ import static io.TranHoaiNam.config.GameConfig.*;
 /** Tai anh don, bo 5 trang thai cu, sprite sheet 1 hay nhieu hang. */
 public class GameAssets {
     private final Map<String, Texture> textures = new HashMap<>();
+    private final AssetManager preloaded;
+    private boolean disposed;
     private final Texture solid;
     private final Texture playerAura;
 
@@ -88,7 +91,10 @@ public class GameAssets {
         }
     }
 
-    public GameAssets() {
+    public GameAssets() { this(null); }
+
+    public GameAssets(AssetManager preloaded) {
+        this.preloaded=preloaded;
         Pixmap p = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
         p.setColor(Color.WHITE);
         p.fill();
@@ -167,6 +173,8 @@ public class GameAssets {
             }
         }
         if (file == null) throw new IllegalArgumentException("Missing asset: " + paths[0]);
+        if (preloaded != null && preloaded.isLoaded(file.path(), Texture.class))
+            return preloaded.get(file.path(), Texture.class);
         Texture result = textures.get(file.path());
         if (result == null) {
             result = new Texture(file);
@@ -240,9 +248,11 @@ public class GameAssets {
     }
 
     public void dispose() {
+        if(disposed)return; disposed=true;
         for (Texture texture : textures.values()) texture.dispose();
         textures.clear();
         solid.dispose();
         playerAura.dispose();
+        if(preloaded!=null)preloaded.dispose();
     }
 }

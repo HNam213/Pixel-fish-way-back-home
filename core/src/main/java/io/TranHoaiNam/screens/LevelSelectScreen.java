@@ -9,7 +9,7 @@ import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
-import com.badlogic.gdx.utils.viewport.StretchViewport;
+import com.badlogic.gdx.utils.viewport.FitViewport;
 import io.TranHoaiNam.Main;
 
 import static io.TranHoaiNam.config.GameConfig.MAX_LEVELS;
@@ -31,11 +31,12 @@ public class LevelSelectScreen extends ScreenAdapter {
     private final SpriteBatch batch = new SpriteBatch();
     private final BitmapFont font = new BitmapFont();
     private final BitmapFont titleFont = new BitmapFont();
-    private final StretchViewport viewport = new StretchViewport(1280, 720);
+    private final FitViewport viewport = new FitViewport(1280, 720);
+    private final OceanUi ui = new OceanUi();
     private final Vector2 mouse = new Vector2();
-    private final Rectangle back = new Rectangle(25, 21, 170, 52);
+    private final Rectangle back = new Rectangle(25, 20, 210, 54);
     // Một nút STORY mở thư viện truyện, không chiếm thêm chỗ trên bản đồ.
-    private final Rectangle story = new Rectangle(1036, 21, 205, 52);
+    private final Rectangle story = new Rectangle(1045, 20, 210, 54);
     private final Rectangle storyWindow = new Rectangle(250, 94, 780, 532);
     private final Rectangle storyClose = new Rectangle(845, 550, 150, 44);
     private final Rectangle storyPrev = new Rectangle(285, 116, 140, 42);
@@ -107,7 +108,7 @@ public class LevelSelectScreen extends ScreenAdapter {
                     if (!game.isUnlocked(level)) {
                         notice = "THIS LEVEL IS LOCKED";
                         noticeTime = 2.5f;
-                    } else if (!game.startLevel(level)) {
+                    } else if (!game.openLevelIntro(level)) {
                         notice = "LEVEL " + level + " - COMING SOON";
                         noticeTime = 3.5f;
                     }
@@ -131,34 +132,30 @@ public class LevelSelectScreen extends ScreenAdapter {
             boolean hovered = dx * dx + dy * dy <= 26 * 26;
             boolean cleared = game.isCleared(level);
             boolean current = !cleared && game.currentLevel() == level;
-            boolean testMap3 = level == 3 && game.isUnlocked(3) && !cleared && !current;
-            boolean testMap4 = level == 4 && game.isUnlocked(4) && !cleared && !current;
-            boolean testMap5 = level == 5 && game.isUnlocked(5) && !cleared && !current;
-            boolean testMap6 = level == 6 && game.isUnlocked(6) && !cleared && !current;
-            boolean testMap7 = level == 7 && game.isUnlocked(7) && !cleared && !current;
             Color color = cleared ? new Color(0.10f, 0.79f, 0.28f, 1f)
                     : current ? new Color(0.95f, 0.14f, 0.12f, 1f)
-                    : testMap3 ? new Color(0.16f, 0.77f, 0.94f, 1f)
-                    : testMap4 ? new Color(0.65f, 0.38f, 0.98f, 1f)
-                    : testMap5 ? new Color(1f, 0.65f, 0.20f, 1f)
-                    : testMap6 ? new Color(.36f,.65f,1f,1f)
-                    : testMap7 ? new Color(.95f,.20f,.20f,1f)
                     : new Color(0.51f, 0.57f, 0.64f, 1f);
-            float radius = DOT_RADIUS + (hovered ? 4f : 0f)
-                    + ((current || testMap3 || testMap4 || testMap5 || testMap6 || testMap7) ? 1.8f * (float) Math.sin(time * 4f) : 0f);
+            float radius = DOT_RADIUS + (hovered && game.isUnlocked(level) ? 4f : 0f)
+                    + (current ? 1.8f * (float) Math.sin(time * 4f) : 0f);
             if (current) art.pulsingDot(batch, x, y, radius, time);
             else art.dot(batch, x, y, radius, color);
         }
 
         // Khong ve thanh tren/duoi va chu huong dan. Chi giu nut Back.
-        art.button(batch, font, back, "BACK", true, back.contains(mouse));
-        art.button(batch, font, story, "STORY", true, !storyOpen && story.contains(mouse));
+        mapButton(back, "BACK", true);
+        mapButton(story, "STORY", !storyOpen);
         if (noticeTime > 0f) {
             art.rect(batch, 410, 101, 460, 56, new Color(0.0f, 0.14f, 0.23f, 0.95f));
             art.centered(batch, font, notice, 640, 137);
         }
         if (storyOpen) drawStoryLibrary();
         batch.end();
+    }
+
+    /** Map dùng tọa độ từ dưới lên, OceanUi dùng từ trên xuống. */
+    private void mapButton(Rectangle rect, String label, boolean enabled) {
+        ui.button(batch, OceanUi.r(rect.x,720-rect.y-rect.height,rect.width,rect.height),
+                label,"blue",enabled,mouse,0);
     }
 
     private int storyPageCount() {
@@ -210,7 +207,7 @@ public class LevelSelectScreen extends ScreenAdapter {
                 storyWindow.height, new Color(.035f,.10f,.17f,1f));
         titleFont.setColor(Color.WHITE);
         titleFont.draw(batch, "STORY", 285, 592);
-        art.button(batch, storySmallFont, storyClose, "CLOSE", true, storyClose.contains(mouse));
+        mapButton(storyClose, "CLOSE", true);
         int start = storyPage * PARTS_PER_PAGE;
         for (int i = 0; i < PARTS_PER_PAGE && start + i < STORY_PARTS.length; i++) {
             StoryPart part = STORY_PARTS[start + i];
@@ -236,8 +233,8 @@ public class LevelSelectScreen extends ScreenAdapter {
         font.setColor(Color.WHITE);
         storySmallFont.setColor(Color.WHITE);
         if (storyPageCount() > 1) {
-            art.button(batch, storySmallFont, storyPrev, "PREV", storyPage > 0, storyPrev.contains(mouse));
-            art.button(batch, storySmallFont, storyNext, "NEXT", storyPage + 1 < storyPageCount(), storyNext.contains(mouse));
+            mapButton(storyPrev, "PREV", storyPage > 0);
+            mapButton(storyNext, "NEXT", storyPage + 1 < storyPageCount());
             art.centered(batch, storySmallFont, (storyPage + 1) + " / " + storyPageCount(), 640, 144);
         } else {
             art.centered(batch, storySmallFont, "MORE CHAPTERS IN FUTURE UPDATES", 640, 144);
@@ -245,5 +242,5 @@ public class LevelSelectScreen extends ScreenAdapter {
     }
 
     @Override public void resize(int w, int h) { viewport.update(w, h, true); }
-    @Override public void dispose() { art.dispose(); batch.dispose(); font.dispose(); titleFont.dispose(); storySmallFont.dispose(); }
+    @Override public void dispose() { ui.dispose(); art.dispose(); batch.dispose(); font.dispose(); titleFont.dispose(); storySmallFont.dispose(); }
 }

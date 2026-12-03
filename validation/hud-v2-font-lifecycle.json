@@ -1,0 +1,48 @@
+{
+  "result": "PASS",
+  "checks": 25,
+  "managed_textures_after_dispose": 0,
+  "tracked_gl_textures_after_dispose": 0,
+  "scope": "Repeated HUD creation/disposal in GameScreen, Level3FishingScreen and Level7TunnelScreen. Shared MenuTextures atlases remain live. Isolated profile, mocked audio/input, real EGL rendering.",
+  "cycles": [
+    {
+      "map": 1,
+      "cycle": 1,
+      "live_gl_textures_after_return": 44
+    },
+    {
+      "map": 1,
+      "cycle": 2,
+      "live_gl_textures_after_return": 44
+    },
+    {
+      "map": 3,
+      "cycle": 3,
+      "live_gl_textures_after_return": 44
+    },
+    {
+      "map": 3,
+      "cycle": 4,
+      "live_gl_textures_after_return": 44
+    },
+    {
+      "map": 7,
+      "cycle": 5,
+      "live_gl_textures_after_return": 44
+    },
+    {
+      "map": 7,
+      "cycle": 6,
+      "live_gl_textures_after_return": 44
+    }
+  ],
+  "frames": 172,
+  "jar_sha256": "0e7cc4d66f0ec090ca212ecbcc3e43bfe74c1222bc31270f4955bb8ce4f5d7a6",
+  "source_sha256": {
+    "core/src/main/java/io/TranHoaiNam/ui/GameHud.java": "368db8467494a7333e549fa8d7f3c494d99b9b8fabd79207c0848361f88572d4",
+    "core/src/main/java/io/TranHoaiNam/ui/HudSkin.java": "e78f14d0af78247327388df0f1310535d419adcc765b2c7758e4a3a303fb2bd0",
+    "lwjgl3/src/main/java/io/TranHoaiNam/lwjgl3/HudPreviewLauncher.java": "6fa77a542cec04f8e0a3dee8063d5dee808227885163747aeb433515a689fa2a"
+  },
+  "log": "hud-v2-lifecycle.log",
+  "tracking": "Proxy around real GL20 glGenTexture(s)/glDeleteTexture(s), including unmanaged texture objects."
+}

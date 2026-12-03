@@ -37,6 +37,7 @@ public final class ReefEnvironment {
     private final boolean[] eelRight=new boolean[3];
     private float time,held,shrimpWait,shrimpAge,shrimpX,shrimpY,shrimpDir;
     private boolean sucking,locked,exhaustion,shrimpLive;
+    private int shrimpCount,shrimpLimit;
     public ReefEnvironment(GameAssets assets,Main game,float width,float height){
         this.game=game;this.width=width;this.height=height;
         glow=assets.texture("images/map5/shrimp_glow.png"); pixel=new TextureRegion(assets.solid());
@@ -48,7 +49,7 @@ public final class ReefEnvironment {
     }
     public void reset(){
         time=held=shrimpAge=0; sucking=locked=exhaustion=shrimpLive=false;
-        shrimpWait=MathUtils.random(12f,20f);
+        shrimpWait=MathUtils.random(12f,22f); shrimpCount=0; shrimpLimit=MathUtils.random(1,2);
         for(int i=0;i<3;i++){caveClock[i]=MathUtils.random(5f,13f)+i*2; eelAge[i]=-1;eelBiteLeft[i]=0f;}
         for(int j=0;j<CURRENT_COUNT;j++){
             currentWait[j]=MathUtils.random(.4f,2.5f);currentLeft[j]=0;
@@ -108,13 +109,13 @@ public final class ReefEnvironment {
         }
         if(eelAte)game.playEatSound();
         if(shrimpLive){
-            shrimpAge+=dt;shrimpX+=shrimpDir*370f*dt;shrimpY+=MathUtils.sin(time*4f)*25f*dt;
-            if(shrimpX<-100||shrimpX>width+100){shrimpLive=false;shrimpWait=MathUtils.random(20f,34f);}
-        }else if((shrimpWait-=dt)<=0){
+            shrimpAge+=dt;shrimpX+=shrimpDir*1050f*dt;shrimpY+=MathUtils.sin(time*4f)*25f*dt;
+            if(shrimpX<-100||shrimpX>width+100){shrimpLive=false;shrimpWait=MathUtils.random(42f,65f);}
+        }else if(shrimpCount<shrimpLimit&&(shrimpWait-=dt)<=0){
+            shrimpCount++;
             shrimpDir=MathUtils.randomBoolean()?1:-1;
-            shrimpX=shrimpDir>0?-65:width+65;
-            int nearCave=MathUtils.random(0,2);
-            shrimpY=MathUtils.clamp(CY[nearCave]+MathUtils.random(-95f,80f),160,height*.40f);
+            shrimpX=camX-shrimpDir*(viewW*.5f+100f);
+            shrimpY=MathUtils.clamp(camY+MathUtils.random(-viewH*.24f,viewH*.24f),100f,height-100f);
             shrimpAge=0;shrimpLive=true;game.playRareAppearSound();
         }
     }
@@ -170,7 +171,7 @@ public final class ReefEnvironment {
     }
     public boolean takeShrimp(Player p){
         if(!shrimpLive||p.isStunned()||p.isRespawning())return false;
-        if(Math.abs(shrimpX-p.getX())<p.width()*.34f+25 && Math.abs(shrimpY-p.getY())<p.getSize()*.35f+18){shrimpLive=false;shrimpWait=MathUtils.random(20f,34f);return true;}return false;
+        if(Math.abs(shrimpX-p.getX())<p.width()*.34f+25 && Math.abs(shrimpY-p.getY())<p.getSize()*.35f+18){shrimpLive=false;shrimpWait=MathUtils.random(42f,65f);return true;}return false;
     }
     private void line(SpriteBatch b,float x,float y,float x2,float y2,float w){
         float dx=x2-x,dy=y2-y;float len=(float)Math.sqrt(dx*dx+dy*dy);
@@ -201,11 +202,13 @@ public final class ReefEnvironment {
         for(int i=0;i<3;i++) if(eelAge[i]>=0)drawEel(b,i);
         // Bui hai quy lon nam truoc cua hang, chan mot phan duong boi.
         for(int i=0;i<AX.length;i++){
+            io.TranHoaiNam.journal.JournalManager.observe("anemone",AX[i],AY[i],250,250);
             TextureRegion f=anemone.getKeyFrame(time+i*.31f,true);
             b.draw(f,AX[i]-125,AY[i]-115,250,250);
         }
         if(shrimpLive){
             float x=shrimpX,y=shrimpY;
+            io.TranHoaiNam.journal.JournalManager.observe("golden_shrimp",x,y,96,72);
             b.setColor(1,1,1,.75f+.18f*MathUtils.sin(time*5));b.draw(glow,x-98,y-98,196,196);
             for(int i=0;i<10;i++){
                 float phase=(time*1.7f+i*.173f)%1f;
@@ -220,6 +223,7 @@ public final class ReefEnvironment {
         b.setColor(Color.WHITE);
     }
     private void drawEel(SpriteBatch b,int i){
+        io.TranHoaiNam.journal.JournalManager.observe("moray_eel",eelX[i],eelY[i],EEL_WIDTH,EEL_HEIGHT);
         TextureRegion frame=eelBiteLeft[i]>0f ? eelBite.getKeyFrame(eelBite.getAnimationDuration()-eelBiteLeft[i],false) : eel.getKeyFrame(eelAge[i],true);
         float traveled=Math.abs(eelX[i]-CX[i]);
         // Chi hien phan luon da ra khoi cua hang. Sprite tach rieng, khong mang theo da.

@@ -1,0 +1,31 @@
+{
+  "result": "PASS",
+  "source_sha256": {
+    "core/src/main/java/io/TranHoaiNam/ui/GameHud.java": "368db8467494a7333e549fa8d7f3c494d99b9b8fabd79207c0848361f88572d4",
+    "core/src/main/java/io/TranHoaiNam/ui/HudSkin.java": "e78f14d0af78247327388df0f1310535d419adcc765b2c7758e4a3a303fb2bd0",
+    "lwjgl3/src/main/java/io/TranHoaiNam/lwjgl3/HudPreviewLauncher.java": "6fa77a542cec04f8e0a3dee8063d5dee808227885163747aeb433515a689fa2a"
+  },
+  "jar_sha256": "0e7cc4d66f0ec090ca212ecbcc3e43bfe74c1222bc31270f4955bb8ce4f5d7a6",
+  "jar_crc": "PASS",
+  "protected_baseline": "fb954c2",
+  "protected_files_unchanged": true,
+  "protected_paths": [
+    "core/src/main/java/io/TranHoaiNam/screens/ProfileScreen.java",
+    "core/src/main/java/io/TranHoaiNam/screens/OceanUi.java",
+    "core/src/main/java/io/TranHoaiNam/screens/MenuFishSchools.java",
+    "core/src/main/java/io/TranHoaiNam/managers/ProfileManager.java",
+    "core/src/main/java/io/TranHoaiNam/assets/MenuTextures.java",
+    "assets/images/ui/profile"
+  ],
+  "packaged_required_entries": [
+    "io/TranHoaiNam/ui/GameHud.class",
+    "io/TranHoaiNam/ui/HudSkin.class",
+    "io/TranHoaiNam/lwjgl3/HudPreviewLauncher.class",
+    "images/ui/profile/ui_font.fnt",
+    "images/ui/profile/ui_font.png"
+  ],
+  "packaged_font_resources_match_source": {
+    "images/ui/profile/ui_font.fnt": true,
+    "images/ui/profile/ui_font.png": true
+  }
+}
